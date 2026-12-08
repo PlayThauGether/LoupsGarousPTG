@@ -1783,8 +1783,8 @@ function App(){
 }
 
 // Sélection de plusieurs joueurs : on coche jusqu'à "max", les autres se grisent, on décoche pour corriger
-function MultiPick({options,selected,max,onToggle}){
-  const full=selected.length>=max;
+function MultiPick({options,selected,max,onToggle,swap}){
+  const full=!swap&&selected.length>=max;
   return(
     <div style={{width:'100%',display:'flex',flexDirection:'column',gap:'8px'}}>
       {max>1&&<div className={`nscfm ${selected.length===max?'g':'a'}`}>{selected.length} / {max} sélectionné{max>1?'s':''}{full&&selected.length>0?' — décochez un joueur pour en changer':''}</div>}
@@ -1995,8 +1995,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                 <div className="rctx">Devant la maison de <strong>{P(out.trapAt)?.name}</strong></div>
                 {out.trapTies.length>1&&<>
                   <div className="rctx" style={{fontSize:'14px',marginTop:'4px'}}>⚖️ {out.trapTies.length} loups sont à égale distance : choisissez, pour le bien du jeu, celui qui tombe dans le piège</div>
-                  <MultiPick options={out.trapTies.map(id=>({id,label:P(id)?.name}))} selected={out.trapWolf?[out.trapWolf]:[]} max={1}
+                  <MultiPick swap options={out.trapTies.map(id=>({id,label:P(id)?.name}))} selected={out.trapWolf?[out.trapWolf]:[]} max={1}
                     onToggle={id=>setNA({trapWolf:id})}/>
+                  <button type="button" className="chs-o dim" style={{width:'100%',justifyContent:'center',marginTop:'8px'}}
+                    onClick={()=>setNA({trapWolf:out.trapTies[Math.floor(Math.random()*out.trapTies.length)]})}>
+                    <span>🎲 Aléatoire</span>
+                  </button>
                 </>}
                 {out.trapWolf
                   ?<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>💀 {P(out.trapWolf)?.name} <span style={{opacity:.6}}>({roleName(P(out.trapWolf)?.role,variants)})</span> meurt dans le piège</div>

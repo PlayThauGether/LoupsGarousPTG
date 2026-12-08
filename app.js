@@ -4189,9 +4189,10 @@ function MultiPick({
   options,
   selected,
   max,
-  onToggle
+  onToggle,
+  swap
 }) {
-  const full = selected.length >= max;
+  const full = !swap && selected.length >= max;
   return React.createElement("div", {
     style: {
       width: '100%',
@@ -4642,6 +4643,7 @@ function NightSlide({
         marginTop: '4px'
       }
     }, "\u2696\uFE0F ", out.trapTies.length, " loups sont \xE0 \xE9gale distance : choisissez, pour le bien du jeu, celui qui tombe dans le pi\xE8ge"), React.createElement(MultiPick, {
+      swap: true,
       options: out.trapTies.map(id => ({
         id,
         label: P(id)?.name
@@ -4651,7 +4653,18 @@ function NightSlide({
       onToggle: id => setNA({
         trapWolf: id
       })
-    })), out.trapWolf ? React.createElement("div", {
+    }), React.createElement("button", {
+      type: "button",
+      className: "chs-o dim",
+      style: {
+        width: '100%',
+        justifyContent: 'center',
+        marginTop: '8px'
+      },
+      onClick: () => setNA({
+        trapWolf: out.trapTies[Math.floor(Math.random() * out.trapTies.length)]
+      })
+    }, React.createElement("span", null, "\uD83C\uDFB2 Al\xE9atoire"))), out.trapWolf ? React.createElement("div", {
       className: "rctx",
       style: {
         color: 'var(--blood)',
