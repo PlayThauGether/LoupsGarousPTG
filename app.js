@@ -4884,7 +4884,17 @@ function NightSlide({
       className: "nsblock-t"
     }, "POUVOIR SUPPRIM\xC9", na.noctTarget === assignedPlayer.id && !assignedPlayer.powerless ? ' CETTE NUIT' : ''), React.createElement("div", {
       className: "nsblock-s"
-    }, na.noctTarget === assignedPlayer.id && !assignedPlayer.powerless ? `Le Noctambule dort chez ${assignedPlayer.name} : pas de pouvoir cette nuit.` : `La Puissante Mère des Loups a retiré son pouvoir à ${assignedPlayer.name}.`, " Appelez-le quand m\xEAme pour ne rien trahir, puis rendormez-le."));
+    }, na.noctTarget === assignedPlayer.id && !assignedPlayer.powerless ? `Le Noctambule dort chez ${assignedPlayer.name} : pas de pouvoir cette nuit.` : `La Puissante Mère des Loups a retiré son pouvoir à ${assignedPlayer.name}.`, " Appelez-le quand m\xEAme pour ne rien trahir, puis rendormez-le."), isFirstNight && React.createElement("div", {
+      style: {
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        marginTop: '10px'
+      }
+    }, React.createElement("div", {
+      className: "nslbl"
+    }, "Mauvais joueur ? Touchez-le pour le retirer, puis choisissez le bon"), rolePicker(role)));
     if (assignedPlayer && assignedPlayer.isInfected) return React.createElement("div", {
       style: {
         width: '100%',

@@ -2135,6 +2135,10 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   <div style={{fontSize:'30px'}}>{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?'🌙':'👑'}</div>
                   <div className="nsblock-t">POUVOIR SUPPRIMÉ{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?' CETTE NUIT':''}</div>
                   <div className="nsblock-s">{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?`Le Noctambule dort chez ${assignedPlayer.name} : pas de pouvoir cette nuit.`:`La Puissante Mère des Loups a retiré son pouvoir à ${assignedPlayer.name}.`} Appelez-le quand même pour ne rien trahir, puis rendormez-le.</div>
+                  {isFirstNight&&<div style={{width:'100%',display:'flex',flexDirection:'column',gap:'6px',marginTop:'10px'}}>
+                    <div className="nslbl">Mauvais joueur ? Touchez-le pour le retirer, puis choisissez le bon</div>
+                    {rolePicker(role)}
+                  </div>}
                 </div>
               );
               if(assignedPlayer&&assignedPlayer.isInfected) return(
