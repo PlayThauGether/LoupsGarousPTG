@@ -9,8 +9,8 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#06071a",
-  "theme_color": "#06071a",
+  "background_color": "#050508",
+  "theme_color": "#050508",
   "orientation": "portrait-primary",
   "scope": "/LoupsGarousPTG/",
   "lang": "fr",

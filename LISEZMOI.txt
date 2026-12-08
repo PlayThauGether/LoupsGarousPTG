@@ -1,0 +1,22 @@
+LE VILLAGE S'ENDORT — site à mettre sur GitHub (version 34)
+
+À ENVOYER SUR GITHUB (dépôt LoupsGarousPTG)
+Déposez TOUT le contenu de ce dossier à la racine du dépôt, en gardant les dossiers :
+  index.html, app.js, theme.js, pwa.js, sw.js, manifest.json, .nojekyll
+  vendor/  (React, hébergé avec le site)
+  fonts/   (polices, hébergées avec le site)
+  icônes (icon-*.png, favicon*)
+  src/     (le code source lisible, pour les prochaines modifications)
+Sur github.com : « Add file » > « Upload files », puis glissez tous les fichiers ET les dossiers d'un coup.
+Les anciens fichiers du dépôt peuvent rester, ils ne gênent pas.
+
+CE QUI A CHANGÉ (v34)
+- L'app ne charge plus rien depuis d'autres sites : React et les polices sont dans le dépôt.
+  Plus rapide, fonctionne entièrement hors ligne, et aucune donnée envoyée à Google.
+- Politique de sécurité (CSP) : le navigateur refuse tout script qui ne vient pas du site.
+- Le code est déjà compilé : l'app démarre beaucoup plus vite.
+- Scroll fluide (suppression des effets de flou coûteux, fond peint une seule fois).
+
+SÉCURITÉ DU DÉPÔT
+- Activez la double authentification sur le compte GitHub.
+- Ne donnez l'accès en écriture au dépôt qu'aux personnes de confiance.
