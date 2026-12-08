@@ -26,7 +26,7 @@
 
 <!-- Android / Chrome -->
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#06071a">
+<meta name="theme-color" content="#050508">
 <script src="theme.js"></script>
 <meta name="application-name" content="Le Village s'endort">
 
@@ -72,16 +72,16 @@ html[data-theme="gold"]{
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html{background:var(--bg0);}
 body{color:var(--ink);font-family:var(--font);min-height:100vh;min-height:100dvh;overflow-x:hidden;overscroll-behavior:contain;-webkit-font-smoothing:antialiased;background:transparent;}
-/* Fond étoilé : un seul calque fixe, peint une fois puis simplement composé (aucun repaint pendant le scroll).
-   Il déborde en haut et en bas pour colorer aussi les zones système (barre d'état, zone du geste d'accueil). */
-body::before{content:'';position:fixed;left:0;right:0;top:-120px;bottom:-200px;z-index:-1;pointer-events:none;transform:translateZ(0);
+/* Fond : un seul calque fixe, peint une fois puis simplement composé (aucun repaint pendant le scroll).
+*/
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
   background:
-    radial-gradient(1.6px 1.6px at 12% 18%,var(--star) 50%,transparent 51%),radial-gradient(1.2px 1.2px at 78% 9%,var(--star) 50%,transparent 51%),
-    radial-gradient(1.2px 1.2px at 64% 31%,var(--star) 50%,transparent 51%),radial-gradient(1.6px 1.6px at 88% 52%,var(--star) 50%,transparent 51%),
-    radial-gradient(1.2px 1.2px at 22% 64%,var(--star) 50%,transparent 51%),radial-gradient(1px 1px at 40% 8%,var(--star) 50%,transparent 51%),
-    radial-gradient(1px 1px at 92% 84%,var(--star) 50%,transparent 51%),radial-gradient(1.4px 1.4px at 6% 90%,var(--star) 50%,transparent 51%),
     radial-gradient(1200px 900px at 50% 30%,var(--bg2) 0%,var(--bg1) 42%,var(--bg0) 100%);
   background-color:var(--bg0);}
+/* Fondu vers le noir des barres système (barre d'état en haut, barre de navigation Android en bas),
+   pour que le fond se prolonge sans ligne de séparation. Calque fixe peint une seule fois. */
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
+  background:linear-gradient(to bottom,#050508 0,rgba(5,5,8,0) 32px,rgba(5,5,8,0) calc(100% - 150px),#050508 100%);}
 button,input,select{font-family:inherit;}
 button{-webkit-user-select:none;user-select:none;}
 .gs{padding-top:max(14px, env(safe-area-inset-top)) !important;padding-bottom:max(14px, env(safe-area-inset-bottom)) !important;padding-left:max(16px, env(safe-area-inset-left)) !important;padding-right:max(16px, env(safe-area-inset-right)) !important;}
@@ -456,7 +456,7 @@ html[data-theme="arcade"]{
   --font:'VT323',monospace;--px:'Silkscreen',monospace;
 }
 html[data-theme="arcade"] body{font-size-adjust:.5;background:transparent;}
-html[data-theme="arcade"] body::before{background:repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,255,255,.035) 0deg 10deg,transparent 10deg 20deg),radial-gradient(1200px 900px at 50% 30%,#2E6B5E 0%,#1B4740 50%,#0F2A27 100%);background-color:#0F2A27;}
+html[data-theme="arcade"] body::before{background:linear-gradient(to bottom,#050508 0,rgba(5,5,8,0) 32px,rgba(5,5,8,0) calc(100% - 150px),#050508 100%),repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,255,255,.035) 0deg 10deg,transparent 10deg 20deg),radial-gradient(1200px 900px at 50% 30%,#2E6B5E 0%,#1B4740 50%,#0F2A27 100%);background-color:#0F2A27;}
 html[data-theme="arcade"] body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;transform:translateZ(0);background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);}
 html[data-theme="arcade"] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 html[data-theme="arcade"] .brand-px{image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(0 0 24px rgba(255,176,0,.35));}

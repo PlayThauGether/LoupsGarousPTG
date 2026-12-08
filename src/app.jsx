@@ -424,7 +424,7 @@ function App(){
   React.useEffect(()=>{
     save('ptg_theme',theme);
     if(theme==='gold'||theme==='arcade') document.documentElement.setAttribute('data-theme',theme); else document.documentElement.removeAttribute('data-theme');
-    const col=theme==='gold'?'#050403':theme==='arcade'?'#0F2A27':'#06071a';
+    const col='#050508';
     const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content',col);
     document.documentElement.style.backgroundColor=col; // zones système (haut et bas de l'écran) de la bonne couleur
   },[theme]);
