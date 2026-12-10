@@ -177,6 +177,29 @@ const hasVillagePower=p=>!!p&&!!p.role&&roleTeam(p.role,CURV)==='village'&&p.rol
 // Pouvoir supprimé (déjà, par la Mère des Loups cette nuit, ou le Noctambule dort chez lui cette nuit)
 const isPowerless=(p,na)=>!!p&&(p.powerless||(!!na&&na.mereTarget===p.id&&hasVillagePower(p))||(!!na&&!!na.noctTarget&&na.noctTarget===p.id));
 // Calcul unique du résultat d'une nuit (utilisé par le récap ET par l'application de la nuit)
+const parceQue=r=>(/^[aeiouéèêh]/i.test(r)?"Parce qu'":'Parce que ')+r;
+// Potion de vie inutile sur ce joueur (il ne mourrait pas de toute façon) : raison, ou null
+const lifeUseless=(players,na,id)=>{
+  if(!id) return null;
+  const o=computeNight(players,{...na,potionLifeUsed:false,alchLife:null,healTargets:[]});
+  if(id===na.wolfVictim){
+    if(o.wolfTrapped) return 'sa maison est piégée par le Trappeur';
+    if(o.saved) return 'il est protégé par le Salvateur';
+    if(o.infected) return "il a été infecté par l'Infect Père (il ne meurt pas, il devient loup)";
+  }
+  if(id===na.gmgVictim&&o.gmgHealed) return o.trapTriggered&&o.trapAt===id?'sa maison est piégée par le Trappeur':'il est protégé par le Salvateur';
+  return null;
+};
+// Raison pour laquelle l'infection échoue (la victime n'est en fait pas attaquée), ou null
+const infectBlock=(players,na)=>{
+  if(!na.wolfVictim) return null;
+  const o=computeNight(players,{...na,infectTransform:true});
+  if(o.infected) return null;
+  const v=na.wolfVictim;
+  if(o.trapTriggered&&o.trapAt===v) return "sa maison est piégée par le Trappeur : l'attaque échoue";
+  if(na.salvateurTarget===v&&!hasVar('SALVATORE',CURV)) return 'il est protégé par le Salvateur';
+  return "l'attaque des loups échoue";
+};
 const computeNight=(players,na)=>{
   const find=id=>players.find(p=>p.id===id);
   const avocat=hasVar('SALVATORE',CURV);
@@ -200,7 +223,7 @@ const computeNight=(players,na)=>{
   const wolfTrapped=packAttack&&na.wolfVictim===trapAt;
   const saved=!avocat&&!wolfTrapped&&!!(na.salvateurTarget&&na.wolfVictim&&na.salvateurTarget===na.wolfVictim);
   const psaved=!!(na.wolfVictim&&(na.potionLifeUsed||heals.includes(na.wolfVictim)));
-  const infected=!!(na.infectTransform&&na.wolfVictim&&!saved&&!psaved&&!wolfTrapped);
+  const infected=!!(na.infectTransform&&na.wolfVictim&&!saved&&!wolfTrapped); // la potion de vie n'empêche pas l'infection
   const dead=new Set();
   const marion=players.find(p=>p.role==='MARIONNETTISTE'&&p.alive&&!p.marionnetteUsed&&!isPowerless(p,na));
   let puppet=null;
@@ -750,7 +773,7 @@ function App(){
         if(p.role==='COMEDIEN'&&p.comedienCard){ u.comedienCards=[...(p.comedienCards||[]),p.comedienCard]; u.comedienCard=''; }
 
         // Infect père : marquer pouvoir utilisé
-        if(p.role==='INFECT_PERE' && na.infectTransform) u.infectUsed=true;
+        if(p.role==='INFECT_PERE' && na.infectTransform && na.wolfVictim) u.infectUsed=true;
 
         // Sorcière : potions utilisées de façon PERMANENTE
         if(p.role==='SORCIERE') {
@@ -1965,6 +1988,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
   const corbP=players.find(p=>p.id===na.corbeauTarget);
   const salSaved=na.salvateurTarget&&na.wolfVictim&&na.salvateurTarget===na.wolfVictim;
   const potSaved=na.potionLifeUsed&&na.wolfVictim;
+  // Avertissement MJ : potion de vie qui ne servirait à rien (elle est perdue quand même)
+  const uselessWarn=(id,who='elle')=>{const r=lifeUseless(players,na,id); return r&&(
+    <div className="nsblock">
+      <div className="nsblock-t">La potion de vie ne sert à rien sur {players.find(p=>p.id===id)?.name}</div>
+      <div className="nsblock-s">{parceQue(r)}. Laissez-{who==='elle'?'la':'le'} choisir sans rien dire : si {who} l'utilise, la potion est quand même perdue.</div>
+    </div>);};
 
   // Rôles "simples" de la première nuit : juste assigner + info
   const SIMPLE_FIRST=['VILLAGEOIS','ANCIEN','CHASSEUR','ANGE','CHEVALIER','BOUC','PETITE_FILLE','IDIOT','MONTREUR_OURS','JUGE_BEGUE','LOUP_BLANC','MARIONNETTISTE','SERVANTE','COLOSSE'];
@@ -2015,9 +2044,11 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   <div className="rctx" style={{fontWeight:'bold'}}>{wolfVP.name} <span style={{opacity:.55,fontSize:'14px'}}>({roleName(wolfVP.role,variants)})</span></div>
                   {out.wolfTrapped&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🪤 Sa maison était piégée — l'attaque échoue, reste en vie</div>}
                   {out.saved&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🛡️ Sauvé par le Salvateur — reste en vie</div>}
-                  {out.psaved&&!out.saved&&!out.wolfTrapped&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🧪 Sauvé par la potion de vie — reste en vie</div>}
+                  {out.psaved&&!out.saved&&!out.wolfTrapped&&!out.infected&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🧪 Sauvé par la potion de vie — reste en vie</div>}
+                  {out.psaved&&lifeUseless(players,na,wolfVP.id)&&<div className="rctx" style={{color:'var(--amber)',fontSize:'14px',marginTop:'4px'}}>🧪 Potion de vie gâchée : {lifeUseless(players,na,wolfVP.id)}. Elle est perdue</div>}
                   {out.puppet===wolfVP.id&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🪆 Sa marionnette meurt à sa place — il ne pourra plus parler</div>}
                   {out.infected&&<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>🦠 Transformé en loup — survit</div>}
+                  {na.infectTransform&&!out.infected&&<div className="rctx" style={{color:'var(--amber)',fontSize:'14px',marginTop:'4px'}}>🦠 Infection ratée : non transformé. L'Infect Père perd quand même son pouvoir</div>}
                   {out.dead.includes(wolfVP.id)&&<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>💀 Éliminé cette nuit</div>}
                 </div>
               ):<div className="rctx" style={{opacity:.4,fontStyle:'normal'}}>{wolvesHurt?'🦔 Blessés par le Porc-Épic : aucune victime cette nuit':"Personne n'a été ciblé"}</div>}
@@ -2152,7 +2183,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
             {(na.alchLife||na.alchDeath||na.alchSleep||na.alchTruth)&&(
               <div className="rc c" style={{width:'100%'}}>
                 <div className="rct">⚗️ Alchimiste</div>
-                {na.alchLife&&<div className="rctx">💚 Vie : {P(na.alchLife)?.name} survit</div>}
+                {na.alchLife&&<div className="rctx">💚 Vie : {lifeUseless(players,na,na.alchLife)?`${P(na.alchLife)?.name} — potion gâchée (${lifeUseless(players,na,na.alchLife)})`:`${P(na.alchLife)?.name} survit`}</div>}
                 {na.alchDeath&&<div className="rctx" style={{color:'var(--blood)'}}>☠️ Mort : {P(na.alchDeath)?.name}</div>}
                 {na.alchSleep&&<div className="rctx">💤 Sommeil : {P(na.alchSleep)?.name} ne votera pas demain</div>}
                 {na.alchTruth&&<div className="rctx">🔍 Vérité : {P(na.alchTruth)?.name} est {roleName(P(na.alchTruth)?.role,variants)||'?'}</div>}
@@ -2639,8 +2670,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <>
                       <div className="vtbox">
                         <div className="vtlbl">Victime des loups cette nuit</div>
-                        <div className="vtnm">{victim.name} <span style={{fontSize:'15px',opacity:.6}}>({ROLES[victim.role]?.name})</span></div>
+                        <div className="vtnm">{victim.name}{victim.role&&<span style={{fontSize:'15px',opacity:.6}}> ({roleName(victim.role,variants)})</span>}</div>
                       </div>
+                      {infectBlock(players,na)&&<div className="nsblock">
+                        <div className="nsblock-t">{victim.name} ne peut pas être transformé</div>
+                        <div className="nsblock-s">{parceQue(infectBlock(players,na))}. Laissez quand même l'Infect Père choisir, sans rien lui dire, puis rendormez-le. S'il dit oui, son pouvoir est quand même perdu.</div>
+                      </div>}
                       <div className="nslbl">Transformer en loup ?</div>
                       <div style={{display:'flex',gap:'8px'}}>
                         <button
@@ -2654,7 +2689,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                           💀 NON<br/><span style={{fontSize:'12px',letterSpacing:'.08em'}}>meurt normalement</span>
                         </button>
                       </div>
-                      {na.infectTransform&&<div className="nscfm r">🦠 {victim.name} rejoindra les loups !</div>}
+                      {na.infectTransform&&!infectBlock(players,na)&&<div className="nscfm r">🦠 {victim.name} rejoindra les loups !</div>}
                     </>
                   );
                 })()}
@@ -2900,7 +2935,8 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                       {x.k==='VERITE'&&na.alchTruth&&<div className="vtbox" style={{marginTop:'6px'}}><div className="vtlbl">Montrez-lui la carte</div><div className="vtnm">{roleEmoji(players.find(p=>p.id===na.alchTruth)?.role,variants)} {roleName(players.find(p=>p.id===na.alchTruth)?.role,variants)||'Rôle inconnu'}</div></div>}
                       {x.k==='MORT'&&na.alchDeath&&<div className="nscfm r">☠️ {players.find(p=>p.id===na.alchDeath)?.name} meurt cette nuit</div>}
                       {x.k==='SOMMEIL'&&na.alchSleep&&<div className="nscfm a">💤 {players.find(p=>p.id===na.alchSleep)?.name} ne votera pas demain</div>}
-                      {x.k==='VIE'&&na.alchLife&&<div className="nscfm g">💚 {players.find(p=>p.id===na.alchLife)?.name} est sauvé</div>}
+                      {x.k==='VIE'&&opts.map(p=>uselessWarn(p.id)).filter(Boolean)}
+                      {x.k==='VIE'&&na.alchLife&&!lifeUseless(players,na,na.alchLife)&&<div className="nscfm g">💚 {players.find(p=>p.id===na.alchLife)?.name} est sauvé</div>}
                     </div>;
                   })}
                   {left===0&&past.length<2&&<div style={{fontSize:'13px',color:'var(--muted)'}}>2 potions choisies : les autres seront perdues.</div>}
@@ -2933,11 +2969,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                       <div className="vtlbl">Victime{victims.length>1?'s':''} des loups cette nuit</div>
                       <div className="vtnm">{victims.length?victims.map(id=>players.find(p=>p.id===id)?.name).join(' et '):<span style={{opacity:.5,fontSize:'15px'}}>Aucune victime</span>}</div>
                     </div>
+                    {left>0&&victims.map(id=>uselessWarn(id)).filter(Boolean)}
                     {left>0&&victims.map(id=>{
                       const on=heals.includes(id),full=!on&&heals.length>=left;
                       return <button key={id} className={`ptog ${on?'on':'off'}`} disabled={full} style={full?{opacity:.4}:null}
                         onClick={()=>setNA({healTargets:on?heals.filter(x=>x!==id):[...heals,id]})}>
-                        {on?`💚 ${players.find(p=>p.id===id)?.name} est sauvé`:`Sauver ${players.find(p=>p.id===id)?.name}`}
+                        {on?(lifeUseless(players,na,id)?`💚 Potion utilisée sur ${players.find(p=>p.id===id)?.name} — perdue pour rien`:`💚 ${players.find(p=>p.id===id)?.name} est sauvé`):`Sauver ${players.find(p=>p.id===id)?.name}`}
                       </button>;
                     })}
                   </>}
@@ -2981,7 +3018,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   const alreadyUsed=sorc?.potionLifeUsed;
                   if(alreadyUsed) return <div style={{padding:'8px 12px',borderRadius:'14px',background:'rgba(var(--ink-rgb),.11)',border:'1px dashed rgba(var(--ink-rgb),.28)',textAlign:'center',fontFamily:"inherit",fontSize:'13px',color:'rgba(var(--ink-rgb),.47)',letterSpacing:'.08em'}}>🧪 Potion de vie — déjà utilisée</div>;
                   if(!na.wolfVictim) return null;
-                  return <button className={`ptog ${na.potionLifeUsed?'on':'off'}`} onClick={()=>setNA({potionLifeUsed:!na.potionLifeUsed})}>{na.potionLifeUsed?'🧪 Potion de vie utilisée — joueur sauvé':'Utiliser la potion de vie'}</button>;
+                  return <>{uselessWarn(na.wolfVictim)}<button className={`ptog ${na.potionLifeUsed?'on':'off'}`} onClick={()=>setNA({potionLifeUsed:!na.potionLifeUsed})}>{na.potionLifeUsed?(lifeUseless(players,na,na.wolfVictim)?'🧪 Potion de vie utilisée — perdue pour rien':'🧪 Potion de vie utilisée — joueur sauvé'):'Utiliser la potion de vie'}</button></>;
                 })()}
                 <div>
                   <div className="nslbl">☠️ Potion de mort</div>
@@ -3128,8 +3165,15 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                 </p>
                 {(()=>{
                   // Seulement si infecté CE tour-ci
-                  const currentInfectId = na.infectTransform && na.wolfVictim ? na.wolfVictim : null;
+                  const failed = na.infectTransform && infectBlock(players,na);
+                  const currentInfectId = na.infectTransform && na.wolfVictim && !failed ? na.wolfVictim : null;
                   const currentInfect = currentInfectId ? players.find(p=>p.id===currentInfectId) : null;
+                  if(failed) return(
+                    <div className="nsblock">
+                      <div className="nsblock-t">Personne n'est transformé cette nuit</div>
+                      <div className="nsblock-s">{players.find(p=>p.id===na.wolfVictim)?.name} n'est pas infecté : {failed}. Ne réveillez personne (faites juste une pause pour ne rien trahir).</div>
+                    </div>
+                  );
                   if(!currentInfect) return(
                     <div style={{padding:'12px 20px',borderRadius:'16px',background:'rgba(var(--ink-rgb),.07)',border:'1px dashed rgba(var(--ink-rgb),.28)',textAlign:'center',width:'100%'}}>
                       <div style={{fontFamily:"inherit",fontSize:'15px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.50)'}}>Personne n'a été infecté ce tour-ci</div>
@@ -3139,7 +3183,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <div style={{padding:'12px 20px',borderRadius:'16px',background:'rgba(255,107,129,.09)',border:'2px solid rgba(255,107,129,.32)',textAlign:'center',width:'100%'}}>
                       <div style={{fontFamily:"inherit",fontSize:'12px',letterSpacing:'.2em',color:'var(--blood)',textTransform:'uppercase',marginBottom:'6px'}}>🦠 Infecté ce tour</div>
                       <div style={{fontFamily:"inherit",fontSize:'20px',fontWeight:'bold',color:'var(--ink)'}}>{currentInfect.name}</div>
-                      <div style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',marginTop:'3px'}}>({ROLES[currentInfect.role]?.name})</div>
+                      {currentInfect.role&&<div style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',marginTop:'3px'}}>({roleName(currentInfect.role,variants)})</div>}
                     </div>
                   );
                 })()}

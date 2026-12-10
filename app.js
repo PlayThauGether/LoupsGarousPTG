@@ -707,6 +707,35 @@ const mkNA = () => ({
 });
 const hasVillagePower = p => !!p && !!p.role && roleTeam(p.role, CURV) === 'village' && p.role !== 'VILLAGEOIS' && !isWolf(p);
 const isPowerless = (p, na) => !!p && (p.powerless || !!na && na.mereTarget === p.id && hasVillagePower(p) || !!na && !!na.noctTarget && na.noctTarget === p.id);
+const parceQue = r => (/^[aeiouéèêh]/i.test(r) ? "Parce qu'" : 'Parce que ') + r;
+const lifeUseless = (players, na, id) => {
+  if (!id) return null;
+  const o = computeNight(players, {
+    ...na,
+    potionLifeUsed: false,
+    alchLife: null,
+    healTargets: []
+  });
+  if (id === na.wolfVictim) {
+    if (o.wolfTrapped) return 'sa maison est piégée par le Trappeur';
+    if (o.saved) return 'il est protégé par le Salvateur';
+    if (o.infected) return "il a été infecté par l'Infect Père (il ne meurt pas, il devient loup)";
+  }
+  if (id === na.gmgVictim && o.gmgHealed) return o.trapTriggered && o.trapAt === id ? 'sa maison est piégée par le Trappeur' : 'il est protégé par le Salvateur';
+  return null;
+};
+const infectBlock = (players, na) => {
+  if (!na.wolfVictim) return null;
+  const o = computeNight(players, {
+    ...na,
+    infectTransform: true
+  });
+  if (o.infected) return null;
+  const v = na.wolfVictim;
+  if (o.trapTriggered && o.trapAt === v) return "sa maison est piégée par le Trappeur : l'attaque échoue";
+  if (na.salvateurTarget === v && !hasVar('SALVATORE', CURV)) return 'il est protégé par le Salvateur';
+  return "l'attaque des loups échoue";
+};
 const computeNight = (players, na) => {
   const find = id => players.find(p => p.id === id);
   const avocat = hasVar('SALVATORE', CURV);
@@ -742,7 +771,7 @@ const computeNight = (players, na) => {
   const wolfTrapped = packAttack && na.wolfVictim === trapAt;
   const saved = !avocat && !wolfTrapped && !!(na.salvateurTarget && na.wolfVictim && na.salvateurTarget === na.wolfVictim);
   const psaved = !!(na.wolfVictim && (na.potionLifeUsed || heals.includes(na.wolfVictim)));
-  const infected = !!(na.infectTransform && na.wolfVictim && !saved && !psaved && !wolfTrapped);
+  const infected = !!(na.infectTransform && na.wolfVictim && !saved && !wolfTrapped);
   const dead = new Set();
   const marion = players.find(p => p.role === 'MARIONNETTISTE' && p.alive && !p.marionnetteUsed && !isPowerless(p, na));
   let puppet = null;
@@ -1843,7 +1872,7 @@ function App() {
           u.comedienCards = [...(p.comedienCards || []), p.comedienCard];
           u.comedienCard = '';
         }
-        if (p.role === 'INFECT_PERE' && na.infectTransform) u.infectUsed = true;
+        if (p.role === 'INFECT_PERE' && na.infectTransform && na.wolfVictim) u.infectUsed = true;
         if (p.role === 'SORCIERE') {
           if (na.potionLifeUsed) u.potionLifeUsed = true;
           if (na.potionDeathTarget) u.potionDeathUsed = true;
@@ -4539,6 +4568,16 @@ function NightSlide({
   const corbP = players.find(p => p.id === na.corbeauTarget);
   const salSaved = na.salvateurTarget && na.wolfVictim && na.salvateurTarget === na.wolfVictim;
   const potSaved = na.potionLifeUsed && na.wolfVictim;
+  const uselessWarn = (id, who = 'elle') => {
+    const r = lifeUseless(players, na, id);
+    return r && React.createElement("div", {
+      className: "nsblock"
+    }, React.createElement("div", {
+      className: "nsblock-t"
+    }, "La potion de vie ne sert \xE0 rien sur ", players.find(p => p.id === id)?.name), React.createElement("div", {
+      className: "nsblock-s"
+    }, parceQue(r), ". Laissez-", who === 'elle' ? 'la' : 'le', " choisir sans rien dire : si ", who, " l'utilise, la potion est quand m\xEAme perdue."));
+  };
   const SIMPLE_FIRST = ['VILLAGEOIS', 'ANCIEN', 'CHASSEUR', 'ANGE', 'CHEVALIER', 'BOUC', 'PETITE_FILLE', 'IDIOT', 'MONTREUR_OURS', 'JUGE_BEGUE', 'LOUP_BLANC', 'MARIONNETTISTE', 'SERVANTE', 'COLOSSE'];
   const isSimpleFirstNight = isFirstNight && SIMPLE_FIRST.includes(role);
   const cur = getAssigned(role);
@@ -4653,14 +4692,21 @@ function NightSlide({
         fontSize: '14px',
         marginTop: '4px'
       }
-    }, "\uD83D\uDEE1\uFE0F Sauv\xE9 par le Salvateur \u2014 reste en vie"), out.psaved && !out.saved && !out.wolfTrapped && React.createElement("div", {
+    }, "\uD83D\uDEE1\uFE0F Sauv\xE9 par le Salvateur \u2014 reste en vie"), out.psaved && !out.saved && !out.wolfTrapped && !out.infected && React.createElement("div", {
       className: "rctx",
       style: {
         color: 'var(--green)',
         fontSize: '14px',
         marginTop: '4px'
       }
-    }, "\uD83E\uDDEA Sauv\xE9 par la potion de vie \u2014 reste en vie"), out.puppet === wolfVP.id && React.createElement("div", {
+    }, "\uD83E\uDDEA Sauv\xE9 par la potion de vie \u2014 reste en vie"), out.psaved && lifeUseless(players, na, wolfVP.id) && React.createElement("div", {
+      className: "rctx",
+      style: {
+        color: 'var(--amber)',
+        fontSize: '14px',
+        marginTop: '4px'
+      }
+    }, "\uD83E\uDDEA Potion de vie g\xE2ch\xE9e : ", lifeUseless(players, na, wolfVP.id), ". Elle est perdue"), out.puppet === wolfVP.id && React.createElement("div", {
       className: "rctx",
       style: {
         color: 'var(--green)',
@@ -4674,7 +4720,14 @@ function NightSlide({
         fontSize: '14px',
         marginTop: '4px'
       }
-    }, "\uD83E\uDDA0 Transform\xE9 en loup \u2014 survit"), out.dead.includes(wolfVP.id) && React.createElement("div", {
+    }, "\uD83E\uDDA0 Transform\xE9 en loup \u2014 survit"), na.infectTransform && !out.infected && React.createElement("div", {
+      className: "rctx",
+      style: {
+        color: 'var(--amber)',
+        fontSize: '14px',
+        marginTop: '4px'
+      }
+    }, "\uD83E\uDDA0 Infection rat\xE9e : non transform\xE9. L'Infect P\xE8re perd quand m\xEAme son pouvoir"), out.dead.includes(wolfVP.id) && React.createElement("div", {
       className: "rctx",
       style: {
         color: 'var(--blood)',
@@ -4991,7 +5044,7 @@ function NightSlide({
       className: "rct"
     }, "\u2697\uFE0F Alchimiste"), na.alchLife && React.createElement("div", {
       className: "rctx"
-    }, "\uD83D\uDC9A Vie : ", P(na.alchLife)?.name, " survit"), na.alchDeath && React.createElement("div", {
+    }, "\uD83D\uDC9A Vie : ", lifeUseless(players, na, na.alchLife) ? `${P(na.alchLife)?.name} — potion gâchée (${lifeUseless(players, na, na.alchLife)})` : `${P(na.alchLife)?.name} survit`), na.alchDeath && React.createElement("div", {
       className: "rctx",
       style: {
         color: 'var(--blood)'
@@ -5857,12 +5910,18 @@ function NightSlide({
       className: "vtlbl"
     }, "Victime des loups cette nuit"), React.createElement("div", {
       className: "vtnm"
-    }, victim.name, " ", React.createElement("span", {
+    }, victim.name, victim.role && React.createElement("span", {
       style: {
         fontSize: '15px',
         opacity: .6
       }
-    }, "(", ROLES[victim.role]?.name, ")"))), React.createElement("div", {
+    }, " (", roleName(victim.role, variants), ")"))), infectBlock(players, na) && React.createElement("div", {
+      className: "nsblock"
+    }, React.createElement("div", {
+      className: "nsblock-t"
+    }, victim.name, " ne peut pas \xEAtre transform\xE9"), React.createElement("div", {
+      className: "nsblock-s"
+    }, parceQue(infectBlock(players, na)), ". Laissez quand m\xEAme l'Infect P\xE8re choisir, sans rien lui dire, puis rendormez-le. S'il dit oui, son pouvoir est quand m\xEAme perdu.")), React.createElement("div", {
       className: "nslbl"
     }, "Transformer en loup ?"), React.createElement("div", {
       style: {
@@ -5913,7 +5972,7 @@ function NightSlide({
         fontSize: '12px',
         letterSpacing: '.08em'
       }
-    }, "meurt normalement"))), na.infectTransform && React.createElement("div", {
+    }, "meurt normalement"))), na.infectTransform && !infectBlock(players, na) && React.createElement("div", {
       className: "nscfm r"
     }, "\uD83E\uDDA0 ", victim.name, " rejoindra les loups !"));
   })()), role === 'GRAND_MECHANT_LOUP' && React.createElement("div", {
@@ -6396,7 +6455,7 @@ function NightSlide({
         className: "nscfm r"
       }, "\u2620\uFE0F ", players.find(p => p.id === na.alchDeath)?.name, " meurt cette nuit"), x.k === 'SOMMEIL' && na.alchSleep && React.createElement("div", {
         className: "nscfm a"
-      }, "\uD83D\uDCA4 ", players.find(p => p.id === na.alchSleep)?.name, " ne votera pas demain"), x.k === 'VIE' && na.alchLife && React.createElement("div", {
+      }, "\uD83D\uDCA4 ", players.find(p => p.id === na.alchSleep)?.name, " ne votera pas demain"), x.k === 'VIE' && opts.map(p => uselessWarn(p.id)).filter(Boolean), x.k === 'VIE' && na.alchLife && !lifeUseless(players, na, na.alchLife) && React.createElement("div", {
         className: "nscfm g"
       }, "\uD83D\uDC9A ", players.find(p => p.id === na.alchLife)?.name, " est sauv\xE9"));
     }), left === 0 && past.length < 2 && React.createElement("div", {
@@ -6451,7 +6510,7 @@ function NightSlide({
         opacity: .5,
         fontSize: '15px'
       }
-    }, "Aucune victime"))), left > 0 && victims.map(id => {
+    }, "Aucune victime"))), left > 0 && victims.map(id => uselessWarn(id)).filter(Boolean), left > 0 && victims.map(id => {
       const on = heals.includes(id),
         full = !on && heals.length >= left;
       return React.createElement("button", {
@@ -6464,7 +6523,7 @@ function NightSlide({
         onClick: () => setNA({
           healTargets: on ? heals.filter(x => x !== id) : [...heals, id]
         })
-      }, on ? `💚 ${players.find(p => p.id === id)?.name} est sauvé` : `Sauver ${players.find(p => p.id === id)?.name}`);
+      }, on ? lifeUseless(players, na, id) ? `💚 Potion utilisée sur ${players.find(p => p.id === id)?.name} — perdue pour rien` : `💚 ${players.find(p => p.id === id)?.name} est sauvé` : `Sauver ${players.find(p => p.id === id)?.name}`);
     })));
   })(), role === 'CUPIDON' && React.createElement("div", {
     style: {
@@ -6543,12 +6602,12 @@ function NightSlide({
       }
     }, "\uD83E\uDDEA Potion de vie \u2014 d\xE9j\xE0 utilis\xE9e");
     if (!na.wolfVictim) return null;
-    return React.createElement("button", {
+    return React.createElement(React.Fragment, null, uselessWarn(na.wolfVictim), React.createElement("button", {
       className: `ptog ${na.potionLifeUsed ? 'on' : 'off'}`,
       onClick: () => setNA({
         potionLifeUsed: !na.potionLifeUsed
       })
-    }, na.potionLifeUsed ? '🧪 Potion de vie utilisée — joueur sauvé' : 'Utiliser la potion de vie');
+    }, na.potionLifeUsed ? lifeUseless(players, na, na.wolfVictim) ? '🧪 Potion de vie utilisée — perdue pour rien' : '🧪 Potion de vie utilisée — joueur sauvé' : 'Utiliser la potion de vie'));
   })(), React.createElement("div", null, React.createElement("div", {
     className: "nslbl"
   }, "\u2620\uFE0F Potion de mort"), (() => {
@@ -6829,8 +6888,16 @@ function NightSlide({
       lineHeight: 1.6
     }
   }, "R\xE9veil infect\xE9 : Si une personne a \xE9t\xE9 infect\xE9e, lui faire comprendre qu'elle a \xE9t\xE9 transform\xE9e."), (() => {
-    const currentInfectId = na.infectTransform && na.wolfVictim ? na.wolfVictim : null;
+    const failed = na.infectTransform && infectBlock(players, na);
+    const currentInfectId = na.infectTransform && na.wolfVictim && !failed ? na.wolfVictim : null;
     const currentInfect = currentInfectId ? players.find(p => p.id === currentInfectId) : null;
+    if (failed) return React.createElement("div", {
+      className: "nsblock"
+    }, React.createElement("div", {
+      className: "nsblock-t"
+    }, "Personne n'est transform\xE9 cette nuit"), React.createElement("div", {
+      className: "nsblock-s"
+    }, players.find(p => p.id === na.wolfVictim)?.name, " n'est pas infect\xE9 : ", failed, ". Ne r\xE9veillez personne (faites juste une pause pour ne rien trahir)."));
     if (!currentInfect) return React.createElement("div", {
       style: {
         padding: '12px 20px',
@@ -6873,7 +6940,7 @@ function NightSlide({
         fontWeight: 'bold',
         color: 'var(--ink)'
       }
-    }, currentInfect.name), React.createElement("div", {
+    }, currentInfect.name), currentInfect.role && React.createElement("div", {
       style: {
         fontFamily: "inherit",
         fontSize: '14px',
@@ -6881,7 +6948,7 @@ function NightSlide({
         color: 'rgba(var(--ink-rgb),.62)',
         marginTop: '3px'
       }
-    }, "(", ROLES[currentInfect.role]?.name, ")"));
+    }, "(", roleName(currentInfect.role, variants), ")"));
   })()), role === 'JOUEUR_FLUTE' && React.createElement("div", {
     style: {
       width: '100%',
