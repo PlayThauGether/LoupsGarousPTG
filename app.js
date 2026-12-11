@@ -525,10 +525,6 @@ const FIRST_NIGHT = [{
   name: 'Comédien',
   note: 'Choisit un pouvoir parmi les cartes au centre.'
 }, {
-  role: 'SINGE_SAVANT',
-  name: 'Singe Savant',
-  note: 'Sort-il de sa cage cette nuit ? Une seule fois dans la partie.'
-}, {
   role: 'CUPIDON',
   name: 'Cupidon',
   note: 'Désigne 2 amoureux. Ils se réveilleront ensuite.'
@@ -623,6 +619,10 @@ const FIRST_NIGHT = [{
   role: 'RENARD',
   name: 'Renard',
   note: 'Peut inspecter 3 joueurs adjacents.'
+}, {
+  role: 'SINGE_SAVANT',
+  name: 'Singe Savant',
+  note: 'Sort-il de sa cage cette nuit ? Une seule fois dans la partie.'
 }, {
   role: 'COLOSSE_RIPOSTE',
   name: 'Colosse',
@@ -5738,7 +5738,7 @@ function NightSlide({
         className: "srow"
       }, React.createElement("div", {
         className: "srow-n"
-      }, i + 1, ". ", tp?.name, " ", React.createElement("span", null, "(", tp?.role ? ROLES[tp.role]?.name : 'rôle pas encore attribué', ")")), t.wolf === null ? React.createElement("div", {
+      }, i + 1, ". ", tp?.name, " ", React.createElement("span", null, "(", tp?.role ? roleName(tp.role, variants) : 'rôle pas encore attribué', ")")), t.wolf === null ? React.createElement("div", {
         className: "srow-q"
       }, React.createElement("button", {
         onClick: () => setWolf(i, false)

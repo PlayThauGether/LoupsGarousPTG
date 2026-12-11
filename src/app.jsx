@@ -132,7 +132,6 @@ const FIRST_NIGHT=[
   {role:'CHIEN_LOUP',name:'Chien-Loup',note:'Choisit son camp : loups ou village.'},
   {role:'VOLEUR',name:'Voleur',note:'Choisit une des 2 cartes non distribuées.'},
   {role:'COMEDIEN',name:'Comédien',note:'Choisit un pouvoir parmi les cartes au centre.'},
-  {role:'SINGE_SAVANT',name:'Singe Savant',note:'Sort-il de sa cage cette nuit ? Une seule fois dans la partie.'},
   {role:'CUPIDON',name:'Cupidon',note:'Désigne 2 amoureux. Ils se réveilleront ensuite.'},
   {role:'LOVER',name:'Les Amoureux',note:'Les deux amoureux se reconnaissent mutuellement.'},
   {role:'JUGE_BEGUE',name:'Juge Bègue',note:'Fait un signe secret au meneur.'},
@@ -156,6 +155,8 @@ const FIRST_NIGHT=[
   {role:'CHARMED',name:'Joueurs Charmés',note:'Les joueurs charmés se reconnaissent.'},
   {role:'VOYANTE',name:'Voyante',note:"Regarde secrètement la carte d'un joueur."},
   {role:'RENARD',name:'Renard',note:'Peut inspecter 3 joueurs adjacents.'},
+  // Singe Savant en dernier la 1re nuit : tous les rôles sont attribués quand il sort voir quelqu'un
+  {role:'SINGE_SAVANT',name:'Singe Savant',note:'Sort-il de sa cage cette nuit ? Une seule fois dans la partie.'},
   {role:'COLOSSE_RIPOSTE',name:'Colosse',note:"Uniquement s'il a été dévoré par les Loups cette nuit."},
 ];
 
@@ -2562,7 +2563,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                         const tp=players.find(p=>p.id===t.id);
                         return(
                           <div key={t.id} className="srow">
-                            <div className="srow-n">{i+1}. {tp?.name} <span>({tp?.role?ROLES[tp.role]?.name:'rôle pas encore attribué'})</span></div>
+                            <div className="srow-n">{i+1}. {tp?.name} <span>({tp?.role?roleName(tp.role,variants):'rôle pas encore attribué'})</span></div>
                             {t.wolf===null
                               ?<div className="srow-q"><button onClick={()=>setWolf(i,false)}>Villageois</button><button onClick={()=>setWolf(i,true)}>Loup</button></div>
                               :<div className={`srow-r ${t.wolf?'r':'g'}`}>{t.wolf?'Loup-Garou':'Villageois'}</div>}
