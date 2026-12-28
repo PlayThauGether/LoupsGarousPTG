@@ -32,14 +32,16 @@ fontcss('vt323',[400],'arcade.css')
 tpl=open(SRC+'/index.tpl.html').read()
 scripts='<script src="vendor/react.production.min.js"></script>\n<script src="vendor/react-dom.production.min.js"></script>\n<script src="app.js"></script>\n<script src="pwa.js"></script>'
 open(OUT+'/index.html','w').write(tpl.replace('@@SCRIPTS@@',scripts))
-# 5. service worker et manifest
-sw=open(SRC+'/sw.js').read().replace('@@VERSION@@',VERSION)
-open(OUT+'/sw.js','w').write(sw)
+# 5. manifest et images (icônes)
 shutil.copy(SRC+'/manifest.json',OUT)
-# 6. images (icônes) et sources
 if ASSETS_DIR:
     for f in os.listdir(ASSETS_DIR):
         if re.match(r'(icon-.*|favicon.*)\.(png|ico)$',f): shutil.copy(os.path.join(ASSETS_DIR,f),OUT)
+# 6. service worker : la liste des fichiers à garder hors ligne = TOUS les fichiers du site
+files=sorted(os.path.relpath(os.path.join(d,f),OUT).replace(os.sep,'/') for d,_,fs in os.walk(OUT) for f in fs)
+files=['']+[f for f in files if not f.startswith('src/') and f not in ('sw.js','.nojekyll')]
+sw=open(SRC+'/sw.js').read().replace('@@VERSION@@',VERSION).replace('@@ASSETS@@',',\n  '.join(repr(f) for f in files))
+open(OUT+'/sw.js','w').write(sw)
 open(OUT+'/.nojekyll','w').close()
 shutil.copytree(SRC,OUT+'/src')
 print('build OK',VERSION)

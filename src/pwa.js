@@ -5,6 +5,7 @@ if('serviceWorker' in navigator){
       .then(reg => {
         console.log('[PWA] SW OK:', reg.scope);
         reg.update();
+        checkOffline(0);
       })
       .catch(err => console.warn('[PWA] SW erreur:', err.message));
   });
@@ -59,3 +60,16 @@ window.addEventListener('appinstalled',()=>{
     document.body.appendChild(banner);
   },3000);
 })();
+
+// Prêt hors ligne ? (le service worker pose un repère quand tous les fichiers sont gardés sur l'appareil)
+function checkOffline(n){
+  if(!('caches' in window)) return;
+  caches.match('/LoupsGarousPTG/__offline_ready__').then(r=>{
+    const st=r?'ready':'pending';
+    window.__ptgOffline=st;
+    window.dispatchEvent(new CustomEvent('ptg-offline',{detail:st}));
+    if(r||n>40) return;
+    if(navigator.onLine&&navigator.serviceWorker.controller&&n%4===3) navigator.serviceWorker.controller.postMessage('fill');
+    setTimeout(()=>checkOffline(n+1),2500);
+  }).catch(()=>{});
+}

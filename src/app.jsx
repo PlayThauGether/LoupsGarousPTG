@@ -346,8 +346,17 @@ function BrandLogo({theme,onTap}){
       </div>
       <div className="brand-k">Loups-Garous · Aide au meneur</div>
       <div className="brand-t">Le Village s'endort</div>
+      <OfflineBadge/>
     </div>
   );
+}
+
+// Indique si l'appli est prête à fonctionner sans réseau
+function OfflineBadge(){
+  const [st,setSt]=useState(window.__ptgOffline||null);
+  useEffect(()=>{const f=e=>setSt(e.detail); window.addEventListener('ptg-offline',f); return()=>window.removeEventListener('ptg-offline',f);},[]);
+  if(!st) return null;
+  return <div className={`offl ${st}`}>{st==='ready'?'✓ Fonctionne sans réseau':'Préparation du mode hors ligne… gardez l\'appli ouverte avec du réseau'}</div>;
 }
 
 function App(){
@@ -2169,6 +2178,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                 <div className="rctx">{mereT.name} — {hasVillagePower(mereT)?'perd son pouvoir':'aucun effet'}</div>
               </div>
             )}
+            {na.potionDeathTarget&&(
+              <div className="rc d" style={{width:'100%'}}>
+                <div className="rct">🧪 Sorcière — potion de mort</div>
+                <div className="rctx">{P(na.potionDeathTarget)?.name} meurt cette nuit</div>
+              </div>
+            )}
             {(na.poisonTargets||[]).filter(Boolean).length>0&&(
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">☠️ Empoisonneuse</div>
@@ -2915,28 +2930,37 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     {rolePicker('SORCIERE')}
                     <div className="nsdiv"/>
                   </>}
-                  {!isFirstNight&&sorc&&<div className="nscfm g" style={{marginBottom:'2px'}}>⚗️ {sorc.name}</div>}
-                  <div className="vtbox">
-                    <div className="vtlbl">Victime{victims.length>1?'s':''} des loups cette nuit</div>
-                    <div className="vtnm">{victims.length?victims.map(id=>players.find(p=>p.id===id)?.name).join(' et '):<span style={{opacity:.5,fontSize:'15px'}}>Aucune victime</span>}</div>
+                  <div className="nscfm r">🩸 Victime{victims.length>1?'s':''} des loups : {victims.length?victims.map(id=>players.find(p=>p.id===id)?.name).join(' et '):'aucune'}</div>
+                  <div className="nscfm a">⚗️ {!isFirstNight&&sorc?`${sorc.name} · `:''}Potions encore à boire : {left} / 2{past.length?` · déjà bu : ${past.map(alchLabel).join(', ')}`:''}</div>
+                  {/* 4 boutons : une seule liste de joueurs ouverte à la fois, pour tenir sur l'écran */}
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'6px'}}>
+                    {ALCH_POTIONS.map(x=>{
+                      const usedBefore=past.includes(x.k), chosen=!!na[x.f], lost=!usedBefore&&!chosen&&left===0, open=editRole==='ALCH_'+x.k;
+                      const sub=usedBefore?'déjà bue':lost?'perdue':chosen?players.find(p=>p.id===na[x.f])?.name:x.k==='VIE'&&!victims.length?'aucune victime':'non utilisée';
+                      return <button key={x.k} type="button" data-potion={x.k} disabled={usedBefore||lost} className={`nsopt${chosen?' on g':open?' on a':''}`}
+                        style={{minHeight:'50px',padding:'6px 8px',opacity:usedBefore||lost?.4:1}} onClick={()=>setEditRole(open?null:'ALCH_'+x.k)}>
+                        {x.e} {x.l}<div style={{fontSize:'12.5px',fontWeight:500,opacity:.85}}>{sub}</div></button>;
+                    })}
                   </div>
-                  <div className="nscfm a">⚗️ Potions encore à boire : {left} / 2{past.length?` · déjà bu : ${past.map(alchLabel).join(', ')}`:''}</div>
+                  {!past.includes('VIE')&&(left>0||na.alchLife)&&victims.map(id=>uselessWarn(id)).filter(Boolean)}
                   {ALCH_POTIONS.map(x=>{
                     const usedBefore=past.includes(x.k), chosen=!!na[x.f];
                     const lost=!usedBefore&&!chosen&&left===0;
-                    if(usedBefore||lost) return <div key={x.k} className="nsoff" style={{textDecoration:usedBefore?'line-through':'none'}}>{x.e} Potion de {x.l} — {usedBefore?'déjà bue':'perdue'}</div>;
+                    const open=editRole==='ALCH_'+x.k;
+                    if(usedBefore||lost||(!open&&(!chosen||String(editRole).startsWith('ALCH_')))) return null;
                     const opts=optsFor(x);
                     return <div key={x.k}>
+                      {open&&<>
                       <div className="nslbl">{x.e} Potion de {x.l}{x.k==='VIE'?' (sauve une victime des loups)':x.k==='MORT'?' (tue un joueur)':x.k==='SOMMEIL'?' (ne vote pas demain)':' (découvre un rôle)'}</div>
                       {x.k==='VIE'&&!opts.length?<div style={{fontSize:'14px',opacity:.55,marginTop:'4px'}}>Aucune victime à sauver</div>:
-                      <ChipSelect className="nssel" style={{marginTop:'6px'}} value={na[x.f]||''} onChange={e=>setNA({[x.f]:parseInt(e.target.value)||null})}>
+                      <ChipSelect className="nssel" style={{marginTop:'6px'}} value={na[x.f]||''} onChange={e=>{const v=parseInt(e.target.value)||null;setNA({[x.f]:v});if(v)setEditRole(null);}}>
                         <option value="">— Ne pas boire —</option>
                         {opts.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                       </ChipSelect>}
+                      </>}
                       {x.k==='VERITE'&&na.alchTruth&&<div className="vtbox" style={{marginTop:'6px'}}><div className="vtlbl">Montrez-lui la carte</div><div className="vtnm">{roleEmoji(players.find(p=>p.id===na.alchTruth)?.role,variants)} {roleName(players.find(p=>p.id===na.alchTruth)?.role,variants)||'Rôle inconnu'}</div></div>}
                       {x.k==='MORT'&&na.alchDeath&&<div className="nscfm r">☠️ {players.find(p=>p.id===na.alchDeath)?.name} meurt cette nuit</div>}
                       {x.k==='SOMMEIL'&&na.alchSleep&&<div className="nscfm a">💤 {players.find(p=>p.id===na.alchSleep)?.name} ne votera pas demain</div>}
-                      {x.k==='VIE'&&opts.map(p=>uselessWarn(p.id)).filter(Boolean)}
                       {x.k==='VIE'&&na.alchLife&&!lifeUseless(players,na,na.alchLife)&&<div className="nscfm g">💚 {players.find(p=>p.id===na.alchLife)?.name} est sauvé</div>}
                     </div>;
                   })}

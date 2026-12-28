@@ -1229,7 +1229,19 @@ function BrandLogo({
     className: "brand-k"
   }, "Loups-Garous \xB7 Aide au meneur"), React.createElement("div", {
     className: "brand-t"
-  }, "Le Village s'endort"));
+  }, "Le Village s'endort"), React.createElement(OfflineBadge, null));
+}
+function OfflineBadge() {
+  const [st, setSt] = useState(window.__ptgOffline || null);
+  useEffect(() => {
+    const f = e => setSt(e.detail);
+    window.addEventListener('ptg-offline', f);
+    return () => window.removeEventListener('ptg-offline', f);
+  }, []);
+  if (!st) return null;
+  return React.createElement("div", {
+    className: `offl ${st}`
+  }, st === 'ready' ? '✓ Fonctionne sans réseau' : 'Préparation du mode hors ligne… gardez l\'appli ouverte avec du réseau');
 }
 function App() {
   const clearSave = () => {
@@ -5017,7 +5029,16 @@ function NightSlide({
       className: "rct"
     }, "\uD83D\uDC51 M\xE8re des Loups"), React.createElement("div", {
       className: "rctx"
-    }, mereT.name, " \u2014 ", hasVillagePower(mereT) ? 'perd son pouvoir' : 'aucun effet')), (na.poisonTargets || []).filter(Boolean).length > 0 && React.createElement("div", {
+    }, mereT.name, " \u2014 ", hasVillagePower(mereT) ? 'perd son pouvoir' : 'aucun effet')), na.potionDeathTarget && React.createElement("div", {
+      className: "rc d",
+      style: {
+        width: '100%'
+      }
+    }, React.createElement("div", {
+      className: "rct"
+    }, "\uD83E\uDDEA Sorci\xE8re \u2014 potion de mort"), React.createElement("div", {
+      className: "rctx"
+    }, P(na.potionDeathTarget)?.name, " meurt cette nuit")), (na.poisonTargets || []).filter(Boolean).length > 0 && React.createElement("div", {
       className: "rc d",
       style: {
         width: '100%'
@@ -6388,39 +6409,51 @@ function NightSlide({
       className: "nslbl"
     }, "Qui est l'Alchimiste ?"), rolePicker('SORCIERE'), React.createElement("div", {
       className: "nsdiv"
-    })), !isFirstNight && sorc && React.createElement("div", {
-      className: "nscfm g",
-      style: {
-        marginBottom: '2px'
-      }
-    }, "\u2697\uFE0F ", sorc.name), React.createElement("div", {
-      className: "vtbox"
-    }, React.createElement("div", {
-      className: "vtlbl"
-    }, "Victime", victims.length > 1 ? 's' : '', " des loups cette nuit"), React.createElement("div", {
-      className: "vtnm"
-    }, victims.length ? victims.map(id => players.find(p => p.id === id)?.name).join(' et ') : React.createElement("span", {
-      style: {
-        opacity: .5,
-        fontSize: '15px'
-      }
-    }, "Aucune victime"))), React.createElement("div", {
+    })), React.createElement("div", {
+      className: "nscfm r"
+    }, "\uD83E\uDE78 Victime", victims.length > 1 ? 's' : '', " des loups : ", victims.length ? victims.map(id => players.find(p => p.id === id)?.name).join(' et ') : 'aucune'), React.createElement("div", {
       className: "nscfm a"
-    }, "\u2697\uFE0F Potions encore \xE0 boire : ", left, " / 2", past.length ? ` · déjà bu : ${past.map(alchLabel).join(', ')}` : ''), ALCH_POTIONS.map(x => {
+    }, "\u2697\uFE0F ", !isFirstNight && sorc ? `${sorc.name} · ` : '', "Potions encore \xE0 boire : ", left, " / 2", past.length ? ` · déjà bu : ${past.map(alchLabel).join(', ')}` : ''), React.createElement("div", {
+      style: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '6px'
+      }
+    }, ALCH_POTIONS.map(x => {
+      const usedBefore = past.includes(x.k),
+        chosen = !!na[x.f],
+        lost = !usedBefore && !chosen && left === 0,
+        open = editRole === 'ALCH_' + x.k;
+      const sub = usedBefore ? 'déjà bue' : lost ? 'perdue' : chosen ? players.find(p => p.id === na[x.f])?.name : x.k === 'VIE' && !victims.length ? 'aucune victime' : 'non utilisée';
+      return React.createElement("button", {
+        key: x.k,
+        type: "button",
+        "data-potion": x.k,
+        disabled: usedBefore || lost,
+        className: `nsopt${chosen ? ' on g' : open ? ' on a' : ''}`,
+        style: {
+          minHeight: '50px',
+          padding: '6px 8px',
+          opacity: usedBefore || lost ? .4 : 1
+        },
+        onClick: () => setEditRole(open ? null : 'ALCH_' + x.k)
+      }, x.e, " ", x.l, React.createElement("div", {
+        style: {
+          fontSize: '12.5px',
+          fontWeight: 500,
+          opacity: .85
+        }
+      }, sub));
+    })), !past.includes('VIE') && (left > 0 || na.alchLife) && victims.map(id => uselessWarn(id)).filter(Boolean), ALCH_POTIONS.map(x => {
       const usedBefore = past.includes(x.k),
         chosen = !!na[x.f];
       const lost = !usedBefore && !chosen && left === 0;
-      if (usedBefore || lost) return React.createElement("div", {
-        key: x.k,
-        className: "nsoff",
-        style: {
-          textDecoration: usedBefore ? 'line-through' : 'none'
-        }
-      }, x.e, " Potion de ", x.l, " \u2014 ", usedBefore ? 'déjà bue' : 'perdue');
+      const open = editRole === 'ALCH_' + x.k;
+      if (usedBefore || lost || !open && (!chosen || String(editRole).startsWith('ALCH_'))) return null;
       const opts = optsFor(x);
       return React.createElement("div", {
         key: x.k
-      }, React.createElement("div", {
+      }, open && React.createElement(React.Fragment, null, React.createElement("div", {
         className: "nslbl"
       }, x.e, " Potion de ", x.l, x.k === 'VIE' ? ' (sauve une victime des loups)' : x.k === 'MORT' ? ' (tue un joueur)' : x.k === 'SOMMEIL' ? ' (ne vote pas demain)' : ' (découvre un rôle)'), x.k === 'VIE' && !opts.length ? React.createElement("div", {
         style: {
@@ -6434,15 +6467,19 @@ function NightSlide({
           marginTop: '6px'
         },
         value: na[x.f] || '',
-        onChange: e => setNA({
-          [x.f]: parseInt(e.target.value) || null
-        })
+        onChange: e => {
+          const v = parseInt(e.target.value) || null;
+          setNA({
+            [x.f]: v
+          });
+          if (v) setEditRole(null);
+        }
       }, React.createElement("option", {
         value: ""
       }, "\u2014 Ne pas boire \u2014"), opts.map(p => React.createElement("option", {
         key: p.id,
         value: p.id
-      }, p.name))), x.k === 'VERITE' && na.alchTruth && React.createElement("div", {
+      }, p.name)))), x.k === 'VERITE' && na.alchTruth && React.createElement("div", {
         className: "vtbox",
         style: {
           marginTop: '6px'
@@ -6455,7 +6492,7 @@ function NightSlide({
         className: "nscfm r"
       }, "\u2620\uFE0F ", players.find(p => p.id === na.alchDeath)?.name, " meurt cette nuit"), x.k === 'SOMMEIL' && na.alchSleep && React.createElement("div", {
         className: "nscfm a"
-      }, "\uD83D\uDCA4 ", players.find(p => p.id === na.alchSleep)?.name, " ne votera pas demain"), x.k === 'VIE' && opts.map(p => uselessWarn(p.id)).filter(Boolean), x.k === 'VIE' && na.alchLife && !lifeUseless(players, na, na.alchLife) && React.createElement("div", {
+      }, "\uD83D\uDCA4 ", players.find(p => p.id === na.alchSleep)?.name, " ne votera pas demain"), x.k === 'VIE' && na.alchLife && !lifeUseless(players, na, na.alchLife) && React.createElement("div", {
         className: "nscfm g"
       }, "\uD83D\uDC9A ", players.find(p => p.id === na.alchLife)?.name, " est sauv\xE9"));
     }), left === 0 && past.length < 2 && React.createElement("div", {
