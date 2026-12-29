@@ -1,5 +1,5 @@
 // Service worker : l'app fonctionne hors ligne. Il ne met en cache que les fichiers du site lui-même.
-const CACHE_NAME = 'loups-garous-v44';
+const CACHE_NAME = 'loups-garous-v49';
 const BASE = '/LoupsGarousPTG/';
 
 // Liste générée automatiquement à la construction : tous les fichiers du site
@@ -39,6 +39,7 @@ const ASSETS = [
   'index.html',
   'manifest.json',
   'pwa.js',
+  'splash.js',
   'theme.js',
   'vendor/react-dom.production.min.js',
   'vendor/react.production.min.js'

@@ -2,40 +2,40 @@ const {useState,useEffect,useMemo}=React;
 
 const ROLES={
   LOUP:{name:'Loup-Garou',emoji:'🐺',team:'loups',desc:"Se réveille chaque nuit avec les autres loups pour dévorer un villageois."},
-  GRAND_MECHANT_LOUP:{name:'Grand Méchant Loup',emoji:'👹',team:'loups',desc:"Peut dévorer une 2ème victime tant qu'aucun loup n'est mort."},
-  INFECT_PERE:{name:'Infect Père des Loups',emoji:'🦠',team:'loups',desc:"Une fois par partie, transforme la victime en loup au lieu de la tuer."},
+  GRAND_MECHANT_LOUP:{name:'Grand Méchant Loup',emoji:'👹',team:'loups',desc:"Chasse avec les Loups, puis se réveille seul : tant qu'aucun loup n'est mort, il peut dévorer une 2e victime. La mort du Loup Vegan ne compte pas."},
+  INFECT_PERE:{name:'Infect Père des Loups',emoji:'🦠',team:'loups',desc:"Une fois par partie, transforme la victime des Loups en loup au lieu de la tuer : elle garde sa carte mais perd son pouvoir et joue avec les Loups. Si la victime était protégée ou piégée, rien ne se passe et le pouvoir est perdu."},
   VILLAGEOIS:{name:'Simple Villageois',emoji:'👨‍🌾',team:'village',desc:"Aucun pouvoir. Vote le jour pour éliminer les suspects."},
   VOYANTE:{name:'Voyante',emoji:'🔮',team:'village',desc:"Chaque nuit, espionne la carte d'un joueur pour connaître son identité."},
-  CUPIDON:{name:'Cupidon',emoji:'💘',team:'village',desc:"La 1ère nuit, désigne 2 amoureux. Si l'un meurt, l'autre meurt de chagrin."},
-  SORCIERE:{name:'Sorcière',emoji:'🧪',team:'village',desc:"Possède 2 potions uniques : vie (sauver la victime) et mort (tuer quelqu'un)."},
-  CHASSEUR:{name:'Chasseur',emoji:'🏹',team:'village',desc:"Quand il meurt, désigne un joueur qui meurt immédiatement avec lui."},
-  SALVATORE:{name:'Salvateur',emoji:'🛡️',team:'village',desc:"Chaque nuit, protège un joueur (pas le même 2 nuits de suite)."},
-  ANCIEN:{name:'Ancien',emoji:'👴',team:'village',desc:"Résiste à 2 attaques. Si tué par vote, tous les villageois à pouvoir les perdent."},
-  IDIOT:{name:'Idiot du village',emoji:'🤪',team:'village',desc:"Si éliminé par vote, révèle sa carte et reste en vie, sans droit de vote."},
+  CUPIDON:{name:'Cupidon',emoji:'💘',team:'village',desc:"La 1ère nuit, désigne 2 amoureux (il peut se choisir). Si l'un meurt, l'autre meurt de chagrin. S'ils restent les deux derniers en vie, ils gagnent ensemble, même de camps différents."},
+  SORCIERE:{name:'Sorcière',emoji:'🧪',team:'village',desc:"Possède 2 potions, une fois chacune : vie (sauve la victime des Loups) et mort (tue un joueur). Peut utiliser les deux la même nuit. Elle voit seulement la victime de la meute. Si la victime était déjà protégée, piégée ou infectée, la potion de vie est perdue pour rien."},
+  CHASSEUR:{name:'Chasseur',emoji:'🏹',team:'village',desc:"Quand il meurt, de nuit comme de jour, désigne un joueur qui meurt immédiatement avec lui."},
+  SALVATORE:{name:'Salvateur',emoji:'🛡️',team:'village',desc:"Chaque nuit, protège un joueur (lui compris) contre toutes les attaques de Loups, mais pas contre les potions. Jamais le même joueur 2 nuits de suite."},
+  ANCIEN:{name:'Ancien',emoji:'👴',team:'village',desc:"Deux vies contre les Loups : il survit à leur première attaque, la deuxième le tue. Potion, poison ou vote le tuent du premier coup. S'il est éliminé par le vote du village, les villageois à pouvoir perdent leur pouvoir."},
+  IDIOT:{name:'Idiot du village',emoji:'🤪',team:'village',desc:"La première fois qu'il est éliminé par le vote, révèle sa carte et reste en vie, mais ne vote plus."},
   PETITE_FILLE:{name:'Petite Fille',emoji:'👧',team:'village',desc:"Peut espionner les loups la nuit. Si repérée, peut être tuée immédiatement."},
-  RENARD:{name:'Renard',emoji:'🦊',team:'village',desc:"Une fois, inspecte 3 joueurs adjacents. Si aucun loup, perd son pouvoir."},
+  RENARD:{name:'Renard',emoji:'🦊',team:'village',desc:"Chaque nuit, peut désigner 3 joueurs côte à côte : le meneur lui dit s'il y a au moins un loup parmi eux. S'il n'y en a aucun, il perd son pouvoir."},
   CORBEAU:{name:'Corbeau',emoji:'🦅',team:'village',desc:"Chaque nuit, désigne un joueur qui aura +2 voix au vote suivant."},
-  MONTREUR_OURS:{name:"Montreur d'Ours",emoji:'🐻',team:'village',desc:"Son ours grogne chaque matin si un voisin vivant est un loup."},
+  MONTREUR_OURS:{name:"Montreur d'Ours",emoji:'🐻',team:'village',desc:"Son ours grogne chaque matin si son plus proche voisin vivant, à gauche ou à droite, est un loup."},
   VOLEUR:{name:'Voleur',emoji:'🃏',team:'village',desc:"La 1ère nuit, choisit une des 2 cartes non distribuées et prend ce rôle."},
   BOUC:{name:'Bouc Émissaire',emoji:'🐐',team:'village',desc:"En cas d'égalité au vote, c'est lui qui meurt à la place."},
   TROIS_FRERES:{name:'Trois Frères',emoji:'👨‍👨‍👦',team:'village',desc:"Se reconnaissent la 1ère nuit. Savent qu'ils sont tous du village."},
   DEUX_SOEURS:{name:'Deux Sœurs',emoji:'👭',team:'village',desc:"Se reconnaissent la 1ère nuit. Savent qu'elles sont toutes du village."},
-  COMEDIEN:{name:'Comédien',emoji:'🎭',team:'village',desc:"Peut utiliser le pouvoir d'une carte placée au centre, jusqu'à 3 nuits."},
-  CHEVALIER:{name:"Chevalier à l'épée rouillée",emoji:'⚔️',team:'village',desc:"Si dévoré, le loup à sa gauche mourra la nuit suivante."},
+  COMEDIEN:{name:'Comédien',emoji:'🎭',team:'village',desc:"Chaque nuit, choisit une des 3 cartes posées au centre et utilise son pouvoir jusqu'à la nuit suivante. Chaque carte ne sert qu'une fois : 3 nuits en tout."},
+  CHEVALIER:{name:"Chevalier à l'épée rouillée",emoji:'⚔️',team:'village',desc:"S'il est dévoré par les Loups, le premier loup assis à sa gauche mourra la nuit suivante."},
   JUGE_BEGUE:{name:'Juge Bègue',emoji:'⚖️',team:'village',desc:"Une fois, annule le vote et impose un nouveau vote immédiat."},
   CHIEN_LOUP:{name:'Chien-Loup',emoji:'🐕',team:'variable',desc:"La 1ère nuit, choisit de rejoindre les loups ou le village."},
   ENFANT_SAUVAGE:{name:'Enfant Sauvage',emoji:'🧒',team:'variable',desc:"Choisit un modèle la 1ère nuit en pointant du doigt. Tant que le modèle vit, il joue villageois. Si le modèle meurt, il devient immédiatement loup-garou."},
-  ANGE:{name:'Ange',emoji:'😇',team:'solo',desc:"Se faire tuer par VOTE au 1er tour = victoire immédiate."},
-  ANGE_DECHU:{name:'Ange Déchu',emoji:'😈',team:'solo',desc:"Désigne une victime la 1ère nuit. Si elle meurt au 1er tour, victoire."},
+  ANGE:{name:'Ange',emoji:'😇',team:'solo',desc:"S'il est éliminé par le vote du village dès le premier jour, il gagne immédiatement. Une autre mort ne compte pas. Ensuite, il joue comme un simple villageois."},
+  ANGE_DECHU:{name:'Ange Déchu',emoji:'😈',team:'solo',desc:"La 1ère nuit, désigne une victime secrète. Si elle meurt pendant la 1ère nuit ou le premier jour, quelle qu'en soit la cause, et qu'il est encore en vie, il gagne."},
   COLOSSE:{name:'Colosse',emoji:'💪',team:'village',desc:"S'il est dévoré par les Loups pendant la nuit, le meneur lui montre les Loups-Garous et il en emporte un avec lui."},
   SINGE_SAVANT:{name:'Singe Savant',emoji:'🐒',team:'village',desc:"Une seule nuit dans la partie, découvre le rôle d'un joueur. Tant qu'il tombe sur des Villageois, il peut continuer. S'il découvre un Loup-Garou, il meurt."},
-  MARIONNETTISTE:{name:'Marionnettiste',emoji:'🪆',team:'village',desc:"La première fois que les Loups le désignent, sa marionnette meurt à sa place : il reste en jeu mais ne peut plus parler, seulement voter. Désigné une seconde fois, il est éliminé."},
+  MARIONNETTISTE:{name:'Marionnettiste',emoji:'🪆',team:'village',desc:"La première fois que les Loups (ou le Loup Blanc seul) le désignent, sa marionnette meurt à sa place : il reste en jeu mais ne peut plus parler, seulement voter. Désigné une seconde fois, il est éliminé."},
   SERVANTE:{name:'Servante Dévouée',emoji:'🧹',team:'village',desc:"Quand le Village élimine un joueur, avant que son rôle soit révélé, elle peut prendre sa place et son rôle jusqu'à la fin de la partie."},
-  PUISSANTE_MERE:{name:'Puissante Mère des Loups',emoji:'👑',team:'loups',desc:"Chasse avec les Loups. Les 2 premières nuits, se réveille aussi seule et retire son pouvoir à un Villageois. Sans effet sur les Loups et sur l'amour."},
-  LOUP_BLANC:{name:'Loup Blanc',emoji:'🤍',team:'solo',desc:"Loup solitaire. Une nuit sur deux, se réveille et peut tuer n'importe quel joueur (loup ou villageois), non obligatoire. Gagne seul quand il est le dernier survivant."},
-  JOUEUR_FLUTE:{name:'Joueur de Flûte',emoji:'🎵',team:'solo',desc:"Enchante 2 joueurs par nuit. Gagne quand tous les survivants sont enchantés."},
-  NOCTAMBULE:{name:'Noctambule',emoji:'🌙',team:'village',desc:"Appelé en premier. Chaque nuit, va dormir chez un joueur : celui-ci découvre son identité mais perd ses pouvoirs pour la nuit. Si ce joueur est tué pendant la nuit, le Noctambule s'en sort indemne."},
-  TRAPPEUR:{name:'Trappeur',emoji:'🪤',team:'village',desc:"Chaque nuit, pose son unique piège devant une maison (jamais la même deux nuits de suite). Si les Loups attaquent cette maison, la victime survit et le loup assis le plus près de cette maison meurt dans le piège. Si le Grand Méchant Loup ou le Loup Blanc l'attaque seul pendant son tour, c'est lui qui meurt. Une fois déclenché, il n'a plus de piège."},
+  PUISSANTE_MERE:{name:'Puissante Mère des Loups',emoji:'👑',team:'loups',desc:"Chasse avec les Loups. Les 2 premières nuits, se réveille aussi seule et retire définitivement son pouvoir à un villageois. Ce qu'il a déjà fait plus tôt dans la nuit reste valable. Sans effet sur les Loups, les rôles solo et l'amour."},
+  LOUP_BLANC:{name:'Loup Blanc',emoji:'🤍',team:'solo',desc:"Se réveille avec les Loups mais joue seul. Une nuit sur deux à partir de la 2e, se réveille aussi seul et peut tuer le joueur de son choix, loup ou villageois. Gagne seul s'il est le dernier survivant."},
+  JOUEUR_FLUTE:{name:'Joueur de Flûte',emoji:'🎵',team:'solo',desc:"Chaque nuit, enchante 2 joueurs ; il peut s'enchanter lui-même pour brouiller les pistes. Gagne quand tous les autres survivants sont enchantés."},
+  NOCTAMBULE:{name:'Noctambule',emoji:'🌙',team:'village',desc:"Appelé en premier. Chaque nuit, va dormir chez un joueur : celui-ci découvre son identité mais n'a aucun pouvoir cette nuit-là (ni action, ni 2e vie, ni riposte). Seuls les choix uniques de la 1ère nuit (Cupidon, Chien-Loup, modèle…) sont gardés. Si ce joueur est tué, le Noctambule s'en sort indemne."},
+  TRAPPEUR:{name:'Trappeur',emoji:'🪤',team:'village',desc:"Chaque nuit, pose son unique piège devant une maison (jamais la même deux nuits de suite). Si les Loups attaquent cette maison, la victime survit et le loup assis le plus près de cette maison meurt dans le piège (le Loup Vegan ne compte pas). Si le Grand Méchant Loup ou le Loup Blanc l'attaque seul pendant son tour, c'est lui qui meurt. Une fois déclenché, il n'a plus de piège."},
   LOUP_VEGAN:{name:'Loup Vegan',emoji:'🥬',team:'village',desc:"Joue pour le Village mais se réveille avec les Loups. Puis se réveille seul pour lécher un joueur : le meneur touche la main de ce joueur du côté où se trouve le loup le plus proche. Ne peut pas dénoncer les loups. Vu comme un Loup par la Voyante, le Renard et l'Ours. Une fois dans la partie, les Loups peuvent dévorer l'un des leurs pour tenter de l'éliminer."},
 };
 
@@ -49,9 +49,9 @@ const TEAMS={
 // ── VARIANTES MAISON (Play Thau'Gether) : version alternative d'un rôle existant
 const VARIANTS={
   CHASSEUR:{key:'TIREUR',label:"Tireur d'élite",rename:"Tireur d'élite",emoji:'🎯',
-    desc:"Peut tirer une seule fois, à n'importe quel moment pendant le débat. S'il abat un Loup, il reste en vie. S'il abat un Villageois, il meurt avec lui. Aucun tir s'il est tué."},
+    desc:"Peut tirer une seule fois, à n'importe quel moment pendant le débat. S'il abat un Loup (Loup de l'Aurore compris), il reste en vie. S'il abat quelqu'un d'autre, il meurt avec lui. Aucun tir s'il est tué."},
   CUPIDON:{key:'REVEIL',label:'Amoureux réveillés',rename:null,emoji:'💞',
-    desc:"Les amoureux se réveillent chaque nuit et ont 30 secondes pour se parler par gestes, sans bruit. Ils peuvent divorcer : si l'un fait une croix avec ses mains, pierre-feuille-ciseaux, le perdant meurt."},
+    desc:"La première nuit, les amoureux ont 30 secondes pour se parler par gestes, sans bruit. Les nuits suivantes, ils se réveillent sans se parler, juste pour divorcer s'ils le veulent : si l'un fait une croix avec ses mains, pierre-feuille-ciseaux, le perdant meurt."},
   PETITE_FILLE:{key:'ANNABELLE',label:'Annabelle',rename:'Annabelle',emoji:'🧸',team:'solo',
     note:"Donne la poupée au joueur de son choix. Le meneur touche l'épaule du porteur pour le prévenir.",
     desc:"Doit gagner seule. La 1ère nuit, elle donne une poupée à quelqu'un ; chaque nuit suivante, en tout début de nuit, le porteur la donne à quelqu'un d'autre. Annabelle gagne si elle est toujours en vie quand le porteur de la poupée meurt."},
@@ -149,7 +149,7 @@ const FIRST_NIGHT=[
   {role:'LEURRE_INFECT',name:'Réveil Infecté',note:'Réveillez discrètement la personne infectée par l\'Infect Père.',emoji:'🦠'},
   {role:'GRAND_MECHANT_LOUP',name:'Grand Méchant Loup',note:"Peut désigner une 2ème victime tant qu'aucun loup n'est mort."},
   {role:'SORCIERE',name:'Sorcière',note:'Voit la victime des loups. Peut utiliser ses potions.',pos:'early'},
-  {role:'LOUP_BLANC',name:'Loup Blanc',note:'Se réveille seul pour découvrir son rôle. Il pourra tuer un loup une nuit sur deux, à partir de la 2e nuit.'},
+  {role:'LOUP_BLANC',name:'Loup Blanc',note:'Se réveille seul pour découvrir son rôle. Il pourra tuer un joueur de son choix une nuit sur deux, à partir de la 2e nuit.'},
   {role:'SORCIERE',name:'Sorcière',note:'Voit la victime des loups. Peut utiliser ses potions.',pos:'late'},
   {role:'JOUEUR_FLUTE',name:'Joueur de Flûte',note:'Enchante 2 joueurs de son choix.'},
   {role:'CHARMED',name:'Joueurs Charmés',note:'Les joueurs charmés se reconnaissent.'},
@@ -168,15 +168,62 @@ const SPECIAL_WOLVES=PACK_ROLES.filter(r=>r!=='LOUP');
 // Le Loup de l'Aurore ne fait pas partie de la meute
 const packRoles=()=>hasVar('LOUP_BLANC',CURV)?PACK_ROLES.filter(r=>r!=='LOUP_BLANC'):PACK_ROLES;
 const isAurore=p=>!!p&&p.role==='LOUP_BLANC'&&hasVar('LOUP_BLANC',CURV);
-// Vrai loup (camp des loups) : la meute sans le Loup Vegan
-const isRealWolf=p=>isWolf(p)&&p.role!=='LOUP_VEGAN';
+// Vrai loup (camp des loups) : la meute sans le Loup Vegan (sauf s'il a été infecté)
+const isRealWolf=p=>isWolf(p)&&(p.role!=='LOUP_VEGAN'||!!p.isInfected);
 const mkP=id=>({id,name:`Joueur ${id}`,role:null,alive:true,isInfected:false,team:null,turnedWolf:false,lover:false,loverId:null,bearGrowl:false,protected:false,enchanted:false,model:null,potionLifeUsed:false,potionDeathUsed:false,foxPower:true,angelTarget:null,infectUsed:false,singeUsed:false,marionnetteUsed:false,mute:false,powerless:false,doll:false,voteImmune:false,potionsUsed:0,vegHuntUsed:false,trapUsed:false,lastTrap:null,alchUsed:[],noVote:false,noVoteBy:null,sageUsed:false,sageSuspect:false,quillHit:null,aurLifeUsed:false});
 // État vide des actions de nuit
 const mkNA=()=>({rustyWolf:null,wolfVictim:null,corbeauTarget:null,salvateurTarget:null,potionLifeUsed:false,potionDeathTarget:null,voyanteTarget:null,loupBlancTarget:null,renardTargets:[null,null,null],infectTransform:false,gmgVictim:null,newEnchanted:[null,null],singeOut:false,singeTargets:[],mereTarget:null,colosseTarget:null,divorce:false,divorceLoser:null,dollTo:null,noctTarget:null,poisonTargets:[],healTargets:[],vegLick:null,trapTarget:null,trapWolf:null,alchLife:null,alchDeath:null,alchSleep:null,alchTruth:null,fouineTargets:[],pickTarget:null,pickUndo:null});
 // Villageois doté d'un pouvoir (cible valable pour la Puissante Mère des Loups)
 const hasVillagePower=p=>!!p&&!!p.role&&roleTeam(p.role,CURV)==='village'&&p.role!=='VILLAGEOIS'&&!isWolf(p);
 // Pouvoir supprimé (déjà, par la Mère des Loups cette nuit, ou le Noctambule dort chez lui cette nuit)
+// Pouvoir retiré pour de bon (Mère des Loups, y compris cette nuit, ou Ancien éliminé par le village)
+const lostPower=(p,na)=>!!p&&(!!p.powerless||(!!na&&na.mereTarget===p.id&&hasVillagePower(p)));
 const isPowerless=(p,na)=>!!p&&(p.powerless||(!!na&&na.mereTarget===p.id&&hasVillagePower(p))||(!!na&&!!na.noctTarget&&na.noctTarget===p.id));
+// Joueur qui joue ce rôle dans l'appli : l'original d'abord, le Miroir seulement si l'original ne peut plus jouer
+const actor=(players,rk)=>{const L=players.filter(p=>p.role===rk&&p.alive),ok=p=>!p.powerless&&!p.isInfected;return L.find(p=>ok(p)&&!p.pickFrom)||L.find(ok)||L.find(p=>!p.pickFrom)||L[0]||null;};
+// Ce joueur ne peut pas agir cette nuit (ce qui a été fait AVANT le passage de la Mère des Loups reste valable)
+const cantAct=(p,na)=>!!p&&(!!p.powerless||!!p.isInfected||(!!na.noctTarget&&na.noctTarget===p.id&&p.role!=='NOCTAMBULE')||(na.mereTarget===p.id&&hasVillagePower(p)&&['SORCIERE','RENARD'].includes(p.role)));
+// Remet les choix de la nuit en cohérence (retour en arrière, cible morte entre-temps, rôle privé de pouvoir…)
+const cleanNA=(players,na0)=>{
+  const na={...mkNA(),...na0};
+  const live=id=>players.some(p=>p.id===id&&p.alive);
+  const off=rk=>{const a=actor(players,rk);return !!a&&cantAct(a,na);};
+  const one=ks=>ks.forEach(k=>{if(na[k]&&!live(na[k])) na[k]=null;});
+  one(['wolfVictim','corbeauTarget','salvateurTarget','potionDeathTarget','voyanteTarget','loupBlancTarget','gmgVictim','mereTarget','colosseTarget','divorceLoser','dollTo','noctTarget','vegLick','trapTarget','alchLife','alchDeath','alchSleep','alchTruth']);
+  na.renardTargets=(na.renardTargets||[]).map(id=>id&&live(id)?id:null);
+  na.newEnchanted=(na.newEnchanted||[]).map(id=>id&&live(id)?id:null);
+  na.fouineTargets=(na.fouineTargets||[]).filter(live);
+  na.singeTargets=(na.singeTargets||[]).filter(t=>live(t.id));
+  na.poisonTargets=(na.poisonTargets||[]).filter(live);
+  if(off('NOCTAMBULE')) na.noctTarget=null;
+  if(off('PUISSANTE_MERE')) na.mereTarget=null;
+  if(off('SALVATORE')) na.salvateurTarget=null;
+  if(off('TRAPPEUR')) na.trapTarget=null;
+  if(off('CORBEAU')) na.corbeauTarget=null;
+  if(off('VOYANTE')) na.voyanteTarget=null;
+  if(off('RENARD')){na.renardTargets=[null,null,null];na.fouineTargets=[];}
+  if(off('INFECT_PERE')||!na.wolfVictim) na.infectTransform=false;
+  if(off('GRAND_MECHANT_LOUP')||na.gmgVictim===na.wolfVictim) na.gmgVictim=null;
+  if(off('LOUP_BLANC')) na.loupBlancTarget=null;
+  if(off('LOUP_VEGAN')) na.vegLick=null;
+  if(off('JOUEUR_FLUTE')) na.newEnchanted=[null,null];
+  if(off('SINGE_SAVANT')){na.singeOut=false;na.singeTargets=[];}
+  if(off('SORCIERE')) Object.assign(na,{potionLifeUsed:false,potionDeathTarget:null,poisonTargets:[],healTargets:[],alchLife:null,alchDeath:null,alchSleep:null,alchTruth:null});
+  const eaten=[na.wolfVictim,na.gmgVictim].filter(Boolean);
+  if(!na.wolfVictim) na.potionLifeUsed=false;
+  na.healTargets=(na.healTargets||[]).filter(id=>eaten.includes(id));
+  if(!eaten.includes(na.alchLife)) na.alchLife=null;
+  if(!na.divorce) na.divorceLoser=null;
+  return na;
+};
+// Mort d'un joueur pendant le jour : chagrin d'amour et modèle de l'Enfant Sauvage compris
+const killDay=(prev,id,day)=>{
+  const pl=prev.find(p=>p.id===id); if(!pl||!pl.alive) return prev;
+  const gone=new Set([id]);
+  if(pl.lover&&pl.loverId&&prev.find(p=>p.id===pl.loverId)?.alive) gone.add(pl.loverId);
+  return prev.map(p=>gone.has(p.id)?{...p,alive:false,diedNight:null,diedDay:day,killedBy:p.id===id?null:id}
+    :p.role==='ENFANT_SAUVAGE'&&p.alive&&!p.turnedWolf&&gone.has(p.model)?{...p,turnedWolf:true,team:'loups',turnedBy:id}:p);
+};
 // Calcul unique du résultat d'une nuit (utilisé par le récap ET par l'application de la nuit)
 const parceQue=r=>(/^[aeiouéèêh]/i.test(r)?"Parce qu'":'Parce que ')+r;
 // Potion de vie inutile sur ce joueur (il ne mourrait pas de toute façon) : raison, ou null
@@ -201,12 +248,14 @@ const infectBlock=(players,na)=>{
   if(na.salvateurTarget===v&&!hasVar('SALVATORE',CURV)) return 'il est protégé par le Salvateur';
   return "l'attaque des loups échoue";
 };
-const computeNight=(players,na)=>{
+const computeNight=(players,na0)=>{
+  const na=cleanNA(players,na0);
+  const passive=p=>!!p&&!p.isInfected&&!isPowerless(p,na); // pouvoir passif actif cette nuit
   const find=id=>players.find(p=>p.id===id);
   const avocat=hasVar('SALVATORE',CURV);
   const heals=[...(na.healTargets||[]),...(na.alchLife?[na.alchLife]:[])];
   // Trappeur : piège devant une maison ; une attaque de loup sur cette maison échoue et le loup le plus proche meurt
-  const trapper=players.find(p=>p.role==='TRAPPEUR'&&p.alive&&!p.trapUsed&&!isPowerless(p,na));
+  const trapper=(a=>a&&!a.trapUsed?a:null)(actor(players,'TRAPPEUR'));
   const trapAt=trapper&&na.trapTarget?na.trapTarget:null;
   // La meute attaque ensemble ; le Grand Méchant Loup et le Loup Blanc attaquent seuls pendant leur propre tour
   const packAttack=!!trapAt&&na.wolfVictim===trapAt;
@@ -215,36 +264,38 @@ const computeNight=(players,na)=>{
   let trapWolf=null,trapTies=[];
   if(packAttack){
     const alive=players.filter(p=>p.alive),n=alive.length,i=alive.findIndex(p=>p.id===trapAt);
-    const cands=alive.filter(p=>isWolf(p)&&p.id!==trapAt).map(p=>{const j=alive.findIndex(x=>x.id===p.id);const d=Math.abs(j-i);return {id:p.id,d:Math.min(d,n-d)};});
+    const cands=alive.filter(p=>isRealWolf(p)&&p.id!==trapAt).map(p=>{const j=alive.findIndex(x=>x.id===p.id);const d=Math.abs(j-i);return {id:p.id,d:Math.min(d,n-d)};});
     if(cands.length){const m=Math.min(...cands.map(c=>c.d));trapTies=cands.filter(c=>c.d===m).map(c=>c.id);trapWolf=trapTies.includes(na.trapWolf)?na.trapWolf:trapTies[0];}
   }
-  if(gmgAttack) trapWolf=players.find(p=>p.role==='GRAND_MECHANT_LOUP'&&p.alive)?.id||null;
-  if(lbAttack) trapWolf=players.find(p=>p.role==='LOUP_BLANC'&&p.alive)?.id||null;
+  if(gmgAttack) trapWolf=actor(players,'GRAND_MECHANT_LOUP')?.id||null;
+  if(lbAttack) trapWolf=actor(players,'LOUP_BLANC')?.id||null;
   const trapTriggered=packAttack||gmgAttack||lbAttack;
   const wolfTrapped=packAttack&&na.wolfVictim===trapAt;
   const saved=!avocat&&!wolfTrapped&&!!(na.salvateurTarget&&na.wolfVictim&&na.salvateurTarget===na.wolfVictim);
   const psaved=!!(na.wolfVictim&&(na.potionLifeUsed||heals.includes(na.wolfVictim)));
   const infected=!!(na.infectTransform&&na.wolfVictim&&!saved&&!wolfTrapped); // la potion de vie n'empêche pas l'infection
   const dead=new Set();
-  const marion=players.find(p=>p.role==='MARIONNETTISTE'&&p.alive&&!p.marionnetteUsed&&!isPowerless(p,na));
-  let puppet=null;
+  const isMarion=id=>{const p=find(id);return p.role==='MARIONNETTISTE'&&!p.marionnetteUsed&&passive(p);};
+  const puppets=[];
   const wolfKill=na.wolfVictim&&!saved&&!psaved&&!na.infectTransform&&!wolfTrapped?na.wolfVictim:null;
-  if(wolfKill){ if(marion&&marion.id===wolfKill) puppet=wolfKill; else dead.add(wolfKill); }
+  if(wolfKill){ if(isMarion(wolfKill)) puppets.push(wolfKill); else dead.add(wolfKill); }
   const prot=!avocat&&na.salvateurTarget?na.salvateurTarget:null; // le Salvateur protège de toutes les attaques de loups
   const gmgHealed=!!(na.gmgVictim&&(heals.includes(na.gmgVictim)||(gmgAttack&&na.gmgVictim===trapAt)||na.gmgVictim===prot));
-  if(na.gmgVictim&&!gmgHealed){ if(marion&&marion.id===na.gmgVictim&&!puppet) puppet=na.gmgVictim; else dead.add(na.gmgVictim); }
+  if(na.gmgVictim&&!gmgHealed){ if(isMarion(na.gmgVictim)&&!puppets.includes(na.gmgVictim)) puppets.push(na.gmgVictim); else dead.add(na.gmgVictim); }
   // Loup de l'Aurore : la première attaque des Loups ne le tue pas
-  const aur=hasVar('LOUP_BLANC',CURV)?players.find(p=>p.role==='LOUP_BLANC'&&p.alive&&(p.id===wolfKill||p.id===na.gmgVictim)):null;
+  const aur=players.find(p=>isAurore(p)&&!p.aurLifeUsed&&passive(p)&&dead.has(p.id));
   let aurHit=null;
-  if(aur&&!aur.aurLifeUsed&&dead.has(aur.id)&&(aur.id===wolfKill||aur.id===na.gmgVictim)){ dead.delete(aur.id); aurHit=aur.id; }
+  if(aur){ dead.delete(aur.id); aurHit=aur.id; }
   if(na.potionDeathTarget) dead.add(na.potionDeathTarget);
   (na.poisonTargets||[]).forEach(id=>{ if(id) dead.add(id); });
   if(na.alchDeath) dead.add(na.alchDeath);
   const lbSaved=!!(na.loupBlancTarget&&!lbAttack&&na.loupBlancTarget===prot);
-  if(na.loupBlancTarget&&!lbAttack&&!lbSaved) dead.add(na.loupBlancTarget);
+  const lbPuppet=!!(na.loupBlancTarget&&!lbAttack&&!lbSaved&&isMarion(na.loupBlancTarget)&&!puppets.includes(na.loupBlancTarget)); // déjà attaqué cette nuit : la 2e attaque le tue
+  if(lbPuppet) puppets.push(na.loupBlancTarget);
+  else if(na.loupBlancTarget&&!lbAttack&&!lbSaved) dead.add(na.loupBlancTarget);
   if(trapWolf) dead.add(trapWolf);
   // Ancien : la première attaque des Loups (meute, Grand Méchant Loup, Loup Blanc) ne le tue pas ; potion ou poison le tuent
-  const anc=!hasVar('ANCIEN',CURV)?players.find(p=>p.role==='ANCIEN'&&p.alive&&!p.ancienLifeUsed&&!isPowerless(p,na)):null;
+  const anc=!hasVar('ANCIEN',CURV)?players.find(p=>p.role==='ANCIEN'&&dead.has(p.id)&&!p.ancienLifeUsed&&passive(p)):null;
   let ancHit=null;
   if(anc&&dead.has(anc.id)){
     const eaten=anc.id===wolfKill||(anc.id===na.gmgVictim&&!gmgHealed)||(anc.id===na.loupBlancTarget&&!lbAttack&&!lbSaved);
@@ -254,32 +305,36 @@ const computeNight=(players,na)=>{
   // Chevalier à l'épée rouillée : le loup condamné la nuit précédente meurt maintenant
   const rustyDead=players.filter(p=>p.alive&&p.rustyDoom).map(p=>p.id);
   rustyDead.forEach(id=>dead.add(id));
-  // Chevalier dévoré cette nuit : le premier loup à sa gauche mourra la nuit suivante
-  const chev=!hasVar('CHEVALIER',CURV)?players.find(p=>p.role==='CHEVALIER'&&p.alive&&!p.powerless):null;
-  let rustyTarget=null,rustyCands=[];
-  if(chev&&dead.has(chev.id)&&(chev.id===wolfKill||(chev.id===na.gmgVictim&&!gmgHealed))){
-    const alive=players.filter(p=>p.alive),n=alive.length,i=alive.findIndex(p=>p.id===chev.id);
-    rustyCands=alive.filter(p=>isRealWolf(p)&&!dead.has(p.id)).map(p=>p.id);
-    let near=null; for(let k=1;k<n&&!near;k++){const q=alive[(i+k)%n]; if(rustyCands.includes(q.id)) near=q.id;}
-    rustyTarget=rustyCands.includes(na.rustyWolf)?na.rustyWolf:near;
-  }
   // Divorce des amoureux (variante) : le perdant du pierre-feuille-ciseaux meurt, le lien est rompu
   const divLoser=na.divorce&&na.divorceLoser?find(na.divorceLoser):null;
   const divorced=divLoser&&divLoser.lover?[divLoser.id,divLoser.loverId]:[];
   if(divLoser) dead.add(divLoser.id);
   // Singe Savant : meurt s'il découvre un Loup
-  const singe=players.find(p=>p.role==='SINGE_SAVANT'&&p.alive);
+  const singe=actor(players,'SINGE_SAVANT');
   let singeDied=null;
   if(singe&&na.singeOut&&(na.singeTargets||[]).some(t=>t.wolf===true)){ dead.add(singe.id); singeDied=singe.id; }
   // Colosse : riposte s'il a été dévoré par les Loups
-  const colosse=players.find(p=>p.role==='COLOSSE'&&p.alive);
-  const colosseDevoured=!!(colosse&&!isPowerless(colosse,na)&&dead.has(colosse.id)&&(colosse.id===wolfKill||(colosse.id===na.gmgVictim&&!gmgHealed)));
+  const colosse=players.find(p=>p.role==='COLOSSE'&&dead.has(p.id)&&passive(p)&&(p.id===wolfKill||(p.id===na.gmgVictim&&!gmgHealed)));
+  const colosseDevoured=!!colosse;
   let colosseKill=null;
   if(colosseDevoured&&na.colosseTarget){ dead.add(na.colosseTarget); colosseKill=na.colosseTarget; }
   // Amoureux : mort de chagrin
   const lovers=[];
   [...dead].forEach(id=>{const p=find(id); if(p&&p.lover&&p.loverId&&!divorced.includes(p.id)){const o=find(p.loverId); if(o&&o.alive&&!dead.has(o.id)){dead.add(o.id);lovers.push(o.id);}}});
-  return {dead:[...dead],aurHit,ancHit,rustyDead,rustyTarget,rustyCands,lbSaved,saved,psaved,gmgHealed,wolfTrapped,trapTriggered,trapWolf,trapTies,trapAt,infected,wolfKill,puppet,singeDied,colosse:colosse?.id||null,colosseDevoured,colosseKill,loverDeaths:lovers,divorceLoser:divLoser?.id||null,divorcedIds:divorced};
+  // Chevalier dévoré cette nuit : le premier loup à sa gauche mourra la nuit suivante
+  const eatenBy=id=>id===wolfKill||(id===na.gmgVictim&&!gmgHealed);
+  const chev=players.find(p=>p.role==='CHEVALIER'&&dead.has(p.id)&&eatenBy(p.id)&&passive(p));
+  const quillHit=chev&&hasVar('CHEVALIER',CURV)?chev.id:null; // variante Porc-Épic
+  let rustyTarget=null,rustyCands=[];
+  if(chev&&!quillHit){
+    const alive=players.filter(p=>p.alive),n=alive.length,i=alive.findIndex(p=>p.id===chev.id);
+    rustyCands=alive.filter(p=>isRealWolf(p)&&!dead.has(p.id)).map(p=>p.id);
+    let near=null; for(let k=1;k<n&&!near;k++){const q=alive[(i+k)%n]; if(rustyCands.includes(q.id)) near=q.id;}
+    rustyTarget=rustyCands.includes(na.rustyWolf)?na.rustyWolf:near;
+  }
+  // Chasseur mort cette nuit avec son pouvoir : il tirera au réveil
+  const hunter=!hasVar('CHASSEUR',CURV)?players.find(p=>p.role==='CHASSEUR'&&dead.has(p.id)&&passive(p)):null;
+  return {dead:[...dead],quillHit,hunter:hunter?.id||null,aurHit,ancHit,rustyDead,rustyTarget,rustyCands,lbSaved,saved,psaved,gmgHealed,wolfTrapped,trapTriggered,trapWolf,trapTies,trapAt,infected,wolfKill,puppets,lbPuppet,singeDied,colosse:colosse?.id||null,colosseDevoured,colosseKill,loverDeaths:lovers,divorceLoser:divLoser?.id||null,divorcedIds:divorced};
 };
 
 // ── Fin de partie : qui a gagné ? (null = la partie continue)
@@ -288,22 +343,22 @@ const computeWinner=(players,nightCount)=>{
   const alive=players.filter(p=>p.alive);
   const names=l=>l.map(p=>p.name).join(', ');
   // Rôles solo copiés par le Miroir : l'original et son reflet gagnent ensemble
-  const anns=hasVar('PETITE_FILLE',CURV)?players.filter(p=>p.role==='PETITE_FILLE'):[];
+  const anns=hasVar('PETITE_FILLE',CURV)?players.filter(p=>p.role==='PETITE_FILLE'&&!p.isInfected):[];
   const holder=players.find(p=>p.doll);
   if(anns.some(a=>a.alive)&&holder&&!holder.alive) return {key:'ann',cls:'solo',emoji:'🧸',title:anns.length>1?"Victoire des Annabelle":"Victoire d'Annabelle",sub:`${holder.name}, porteur de la poupée, est mort alors qu'${names(anns.filter(a=>a.alive))} ${anns.filter(a=>a.alive).length>1?'sont':'est'} en vie.`};
   const ange=players.find(p=>p.role==='ANGE');
-  if(ange&&!ange.alive&&ange.diedDay===2) return {key:'ange',cls:'solo',emoji:'😇',title:"Victoire de l'Ange",sub:`${ange.name} a été éliminé dès le premier jour.`};
-  const dechu=players.find(p=>p.role==='ANGE_DECHU'&&p.alive&&p.angelTarget);
+  if(ange&&!ange.alive&&ange.diedDay===2&&ange.votedOut) return {key:'ange',cls:'solo',emoji:'😇',title:"Victoire de l'Ange",sub:`${ange.name} a été éliminé par le vote dès le premier jour.`};
+  const dechu=players.find(p=>p.role==='ANGE_DECHU'&&p.alive&&!p.isInfected&&p.angelTarget);
   const cible=dechu&&players.find(p=>p.id===dechu.angelTarget);
   if(cible&&!cible.alive&&(cible.diedNight===1||cible.diedDay===2)) return {key:'dechu',cls:'solo',emoji:'😈',title:"Victoire de l'Ange Déchu",sub:`Sa victime secrète, ${cible.name}, est morte au premier tour.`};
   // Camp d'un rôle solo : ceux qui ont ce rôle (original + reflet du Miroir) et leurs amoureux
-  const campSolo=rk=>{const h=alive.filter(p=>p.role===rk);const ids=new Set(h.map(p=>p.id));h.forEach(p=>{if(p.lover&&p.loverId)ids.add(p.loverId);});return ids;};
-  const flutes=alive.filter(p=>p.role==='JOUEUR_FLUTE');
+  const campSolo=rk=>{const h=alive.filter(p=>p.role===rk&&!p.isInfected);const ids=new Set(h.map(p=>p.id));h.forEach(p=>{if(p.lover&&p.loverId)ids.add(p.loverId);});return ids;};
+  const flutes=alive.filter(p=>p.role==='JOUEUR_FLUTE'&&!p.isInfected);
   const fluteCamp=campSolo('JOUEUR_FLUTE');
   if(flutes.length&&alive.length>flutes.length&&alive.filter(p=>!fluteCamp.has(p.id)).every(p=>p.enchanted)) return {key:'flute',cls:'solo',emoji:'🎵',title:flutes.length>1?'Victoire des Joueurs de Flûte':'Victoire du Joueur de Flûte',sub:`Tous les survivants sont enchantés par ${names(flutes)}.`};
   if(alive.length===0) return {key:'none',cls:'none',emoji:'🪦',title:'Personne ne survit',sub:'Tout le village a péri.'};
   if(alive.length===2&&alive[0].lover&&alive[0].loverId===alive[1].id) return {key:'lovers',cls:'lovers',emoji:'💞',title:'Victoire des Amoureux',sub:`${names(alive)} sont les derniers survivants.`};
-  const lb=alive.find(p=>p.role==='LOUP_BLANC');
+  const lb=alive.find(p=>p.role==='LOUP_BLANC'&&!p.isInfected);
   const lbCamp=campSolo('LOUP_BLANC');
   if(lb&&alive.every(p=>lbCamp.has(p.id))){
     const n=alive.filter(p=>p.role==='LOUP_BLANC').length, withLover=alive.some(p=>p.role!=='LOUP_BLANC');
@@ -362,7 +417,7 @@ function OfflineBadge(){
 function App(){
   // ── Effacer la sauvegarde quand on fait un vrai reset
   const clearSave=()=>{
-    ['ptg_screen','ptg_count','ptg_activeRoles','ptg_players','ptg_nightCount','ptg_lastNight','ptg_voleurRole','ptg_lastSalvateur','ptg_variants']
+    ['ptg_screen','ptg_count','ptg_activeRoles','ptg_players','ptg_nightCount','ptg_lastNight','ptg_voleurRole','ptg_lastSalvateur','ptg_variants','ptg_na','ptg_nightIdx','ptg_undo']
       .forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
   };
 
@@ -424,11 +479,14 @@ function App(){
   const [players,setPlayers]=useState(()=>loadSave('ptg_players')||Array.from({length:8},(_,i)=>mkP(i+1)));
   const [selId,setSelId]=useState(null);
   const [showNight,setShowNight]=useState(false);
-  const [nightIdx,setNightIdx]=useState(0);
+  const [nightIdx,setNightIdx]=useState(()=>(loadSave('ptg_nightIdx')||[0,0])[0]);
   const [showEveryNight,setShowEveryNight]=useState(false);
-  const [everyNightIdx,setEveryNightIdx]=useState(0);
+  const [everyNightIdx,setEveryNightIdx]=useState(()=>(loadSave('ptg_nightIdx')||[0,0])[1]);
   const [nightCount,setNightCount]=useState(()=>loadSave('ptg_nightCount')||1);
-  const [na,setNaState]=useState(mkNA);
+  const [na,setNaState]=useState(()=>({...mkNA(),...(loadSave('ptg_na')||{})})); // nuit en cours, gardée si l'appli se ferme
+  const [undoNight,setUndoNight]=useState(()=>loadSave('ptg_undo')||null); // état juste avant la dernière nuit appliquée
+  const [undoAsk,setUndoAsk]=useState(false);
+  const [huntPick,setHuntPick]=useState(null); // Chasseur mort : joueur qu'il emporte
   const [lastNight,setLastNight]=useState(()=>loadSave('ptg_lastNight')||null);
   const [lastSalvateurTarget,setLastSalvateurTarget]=useState(()=>loadSave('ptg_lastSalvateur')||null); // joueur protégé le tour précédent
   const [voleurChosenRole,setVoleurChosenRole]=useState(()=>loadSave('ptg_voleurRole')||null);
@@ -498,6 +556,8 @@ function App(){
     save('ptg_variants',variants);
     save('ptg_lastActive',Date.now());
   },[screen,count,activeRoles,players,nightCount,lastNight,voleurChosenRole,lastSalvateurTarget,variants]);
+  React.useEffect(()=>{ save('ptg_na',na); save('ptg_nightIdx',[nightIdx,everyNightIdx]); },[na,nightIdx,everyNightIdx]);
+  React.useEffect(()=>{ save('ptg_undo',undoNight); },[undoNight]);
 
 
   useEffect(()=>{
@@ -538,7 +598,7 @@ function App(){
     const s={};
     players.forEach(p=>{
       if(p.role!=='MONTREUR_OURS') return;
-      if(p.powerless){s[p.id]=false;return;}
+      if(p.powerless||p.isInfected){s[p.id]=false;return;}
       const idx=players.findIndex(x=>x.id===p.id);
       let L=null,R=null;
       for(let i=1;i<=players.length;i++){const ci=(idx-i+players.length)%players.length;if(players[ci].alive&&players[ci].id!==p.id){L=players[ci];break;}}
@@ -558,21 +618,20 @@ function App(){
 
   const stats=useMemo(()=>{
     const alive=players.filter(p=>p.alive);
-    return{alive:alive.length,wolves:alive.filter(isRealWolf).length,village:alive.filter(p=>!isRealWolf(p)&&(roleTeam(p.role,variants)==='village'||roleTeam(p.role,variants)==='variable')).length};
+    return{alive:alive.length,solo:alive.filter(p=>!isRealWolf(p)&&p.role&&roleTeam(p.role,variants)==='solo').length,wolves:alive.filter(isRealWolf).length,village:alive.filter(p=>!isRealWolf(p)&&(roleTeam(p.role,variants)==='village'||roleTeam(p.role,variants)==='variable')).length};
   },[variants,players.map(p=>`${p.id}-${p.alive}-${p.role}-${p.team}-${p.isInfected}-${p.turnedWolf}`).join(',')]);
 
   const toggleAlive=id=>{
     setPlayers(prev=>{
-      const pl=prev.find(p=>p.id===id),nxt=!pl.alive;
-      // Morts en chaîne : l'amoureux meurt de chagrin
-      const gone=new Set(nxt?[]:[id]);
-      if(!nxt&&pl.lover&&pl.loverId&&prev.find(p=>p.id===pl.loverId)?.alive) gone.add(pl.loverId);
+      const pl=prev.find(p=>p.id===id);
+      if(pl.alive) return killDay(prev,id,nightCount);
+      // Ressusciter = corriger une erreur : on annule aussi tout ce que cette mort avait provoqué
       return prev.map(p=>{
-        if(p.id===id) return nxt?{...p,alive:true,diedNight:null,diedDay:null}:{...p,alive:false,diedDay:nightCount};
-        if(gone.has(p.id)) return{...p,alive:false};
-        // Enfant sauvage : si son modèle meurt, il devient loup
-        if(p.role==='ENFANT_SAUVAGE'&&p.alive&&gone.has(p.model)) return{...p,turnedWolf:true,team:'loups'};
-        return p;
+        let u=p;
+        if(p.id===id||(!p.alive&&p.killedBy===id)) u={...u,alive:true,diedNight:null,diedDay:null,killedBy:null,votedOut:false,huntDone:false};
+        if(p.turnedBy===id) u={...u,turnedWolf:false,team:'variable',turnedBy:null};
+        if(pl.role==='ANCIEN'&&p.powerlessBy==='ancien') u={...u,powerless:false,powerlessBy:null};
+        return u;
       });
     });
   };
@@ -585,19 +644,15 @@ function App(){
       if(!dead||!serv) return prev;
       const r=dead.role;
       const keep=r==='MARIONNETTISTE'||r==='IDIOT'||r==='COMEDIEN'; // états conservés
-      return prev.map(p=>{
-        if(p.id===deadId) return {...p,alive:false,diedDay:nightCount};
-        if(p.id===serv.id){
-          if(p.lover&&p.loverId===deadId) return {...p,alive:false}; // meurt de chagrin
-          return {...p,role:r,team:r==='CHIEN_LOUP'?dead.team:(ROLES[r]?.team||null),isInfected:false,powerless:false,
-            potionLifeUsed:false,potionDeathUsed:false,foxPower:true,infectUsed:false,singeUsed:false,
-            marionnetteUsed:keep?dead.marionnetteUsed:false,mute:keep?dead.mute:false,
-            model:r==='ENFANT_SAUVAGE'?dead.model:null,turnedWolf:r==='ENFANT_SAUVAGE'?dead.turnedWolf:false,
-            angelTarget:r==='ANGE_DECHU'?dead.angelTarget:null};
-        }
-        if(dead.lover&&p.id===dead.loverId) return {...p,alive:false};
-        if(p.role==='ENFANT_SAUVAGE'&&p.alive&&p.model===deadId) return {...p,turnedWolf:true,team:'loups'};
-        return p;
+      const blank=Object.fromEntries(CARD_FIELDS.map(k=>[k,mkP(0)[k]])); // carte remise à neuf
+      return killDay(prev,deadId,nightCount).map(p=>{
+        if(p.id===deadId) return {...p,votedOut:false,huntDone:true}; // la carte passe à la Servante : son pouvoir de mort aussi
+        if(p.id!==serv.id||!p.alive) return p; // amoureuse du mort : elle meurt de chagrin
+        return {...p,...blank,role:r,team:r==='CHIEN_LOUP'?dead.team:(roleTeam(r,variants)||null),isInfected:false,powerless:false,powerlessBy:null,
+          marionnetteUsed:keep?!!dead.marionnetteUsed:false,mute:keep?!!dead.mute:false,
+          comedienCards:r==='COMEDIEN'?dead.comedienCards:undefined,
+          model:r==='ENFANT_SAUVAGE'?dead.model:null,turnedWolf:r==='ENFANT_SAUVAGE'?!!dead.turnedWolf:false,
+          angelTarget:r==='ANGE_DECHU'?dead.angelTarget:null};
       });
     });
   };
@@ -606,19 +661,15 @@ function App(){
   const tireurShoot=(shooterId,targetId)=>{
     const shooter=players.find(p=>p.id===shooterId),target=players.find(p=>p.id===targetId);
     if(!shooter||!target) return;
-    const wolf=isWolf(target);
-    const ids=wolf?[targetId]:[targetId,shooterId];
-    const dead=new Set(ids),chain=[];
-    let grow=true;
-    while(grow){grow=false;players.forEach(p=>{if(dead.has(p.id)&&p.lover&&p.loverId&&!dead.has(p.loverId)){const o=players.find(x=>x.id===p.loverId);if(o&&o.alive){dead.add(o.id);chain.push(o.id);grow=true;}}});}
-    setPlayers(prev=>prev.map(p=>{
-      let u=p;
-      if(p.id===shooterId) u={...u,shotUsed:true};
-      if(dead.has(p.id)) u={...u,alive:false};
-      if(u.role==='ENFANT_SAUVAGE'&&u.alive&&dead.has(u.model)) u={...u,turnedWolf:true,team:'loups'};
-      return u;
-    }));
-    setShotResult({shooterId,targetId,wolf,chain});
+    const aurore=isAurore(target);
+    const wolf=isWolf(target)||aurore; // le Loup de l'Aurore compte comme un loup pour le tir
+    const day=nightCount;
+    let next=killDay(players.map(p=>p.id===shooterId?{...p,shotUsed:true}:p),targetId,day);
+    if(!wolf) next=killDay(next,shooterId,day);
+    const chain=next.filter(p=>!p.alive&&players.find(x=>x.id===p.id)?.alive&&p.id!==targetId&&p.id!==shooterId).map(p=>p.id);
+    if(wolf&&!next.find(p=>p.id===shooterId).alive) chain.push(shooterId);
+    setPlayers(next);
+    setShotResult({shooterId,targetId,wolf,aurore,chain});
     setShotTarget('');
   };
 
@@ -661,7 +712,7 @@ function App(){
     const EVERY_NIGHT_DETAIL=[
       {role:'POUPEE',    name:'La Poupée',   note:"Réveillez le porteur de la poupée : il la donne à un autre joueur. Touchez l'épaule du nouveau porteur.",emoji:'🧸'},
       {role:'NOCTAMBULE',name:'Noctambule',  note:'Choisit chez qui il va dormir cette nuit.'},
-      {role:'LOVER',     name:'Les Amoureux', note:'Se réveillent ensemble : 30 secondes pour se parler par gestes, sans aucun bruit.'},
+      {role:'LOVER',     name:'Les Amoureux', note:'Se réveillent sans se parler : veulent-ils divorcer ?'},
       {role:'VOLEUR',    name:'Le Miroir',note:"Copie le rôle d'un joueur.",pick:true},
       {role:'COMEDIEN',  name:'Comédien',    note:'Choisit un pouvoir parmi les cartes au centre.'},
       {role:'SINGE_SAVANT',name:'Singe Savant',note:'Sort-il de sa cage cette nuit ? Une seule fois dans la partie.'},
@@ -676,7 +727,7 @@ function App(){
       {role:'LEURRE_INFECT',name:'Réveil Infecté',note:'Réveillez discrètement la personne infectée par l\'Infect Père.',emoji:'🦠'},
       {role:'GRAND_MECHANT_LOUP',name:'Grand Méchant Loup',note:"Peut désigner une 2ème victime."},
       {role:'SORCIERE',  name:'Sorcière',    note:'Voit la victime. Peut utiliser ses potions.',pos:'early'},
-      {role:'LOUP_BLANC', name:'Loup Blanc', note:hasVar('LOUP_BLANC',variants)?(loupBlancActif?'Se réveille seul et tue le joueur de son choix (non obligatoire).':"Nuit de repos — le Loup de l'Aurore ne se réveille pas cette nuit."):loupBlancActif?'Cette nuit il peut tuer un loup de son choix (non obligatoire).':'Nuit de repos — le Loup Blanc ne se réveille pas cette nuit.', actif:loupBlancActif},
+      {role:'LOUP_BLANC', name:'Loup Blanc', note:hasVar('LOUP_BLANC',variants)?(loupBlancActif?'Se réveille seul et tue le joueur de son choix (non obligatoire).':"Nuit de repos — le Loup de l'Aurore ne se réveille pas cette nuit."):loupBlancActif?'Cette nuit, il peut tuer le joueur de son choix, loup ou villageois (non obligatoire).':'Nuit de repos — le Loup Blanc ne se réveille pas cette nuit.', actif:loupBlancActif},
       {role:'RENARD',    name:'Renard',      note:'Inspecte 3 joueurs adjacents.'},
       {role:'SORCIERE',  name:'Sorcière',    note:'Voit la victime. Peut utiliser ses potions.',pos:'late'},
       {role:'JOUEUR_FLUTE',name:'Joueur de Flûte',note:'Enchante 2 joueurs de son choix.'},
@@ -710,10 +761,15 @@ function App(){
       return activeRoles[s.role]>0;
     });
     return [...slides,{role:'RECAP',name:'Récap de la Nuit',note:''}];
-  },[activeRoles, nightCount, variants, players.map(p=>`${p.id}-${p.alive}-${p.role}-${p.lover}-${p.doll}-${p.trapUsed}-${p.pickNight}`).join(',')]);
+  },[activeRoles, nightCount, variants, players.map(p=>`${p.id}-${p.alive}-${p.role}-${p.lover}-${p.doll}-${p.trapUsed}-${p.pickNight}-${p.isInfected}-${p.turnedWolf}-${p.enchanted}-${p.team}`).join(',')]);
 
-  const applyNight=()=>{
+  const applyNight=()=>applyNightWith(cleanNA(players,na));
+  const applyNightWith=na=>{
+    // Photo de la partie avant la nuit, pour pouvoir la refaire en cas d'erreur
+    setUndoNight({players,nightCount,lastNight,lastSalvateurTarget,voleurChosenRole,na});
     const out=computeNight(players,na);
+    const act=rk=>actor(players,rk)?.id; // joueur dont l'appli vient d'enregistrer l'action
+    const oneLover=players.filter(p=>p.lover).length===1;
     // Un seul setPlayers qui gère TOUT
     setPlayers(prev => {
       const justDied=new Set(out.dead);
@@ -724,6 +780,9 @@ function App(){
       const wolfAteWolf=!!(na.wolfVictim&&isWolf(prev.find(x=>x.id===na.wolfVictim)));
       return prev.map(p => {
         let u = {...p};
+        if(oneLover&&p.lover){ u.lover=false; u.loverId=null; }
+        if(p.role==='CHASSEUR'&&justDied.has(p.id)&&out.hunter!==p.id) u.huntDone=true; // privé de pouvoir : il ne tire pas
+        u.cursed=false;
 
         // Poupée d'Annabelle : elle change de mains (en début de nuit, avant les morts)
         if(na.dollTo) u.doll = p.id===na.dollTo;
@@ -738,7 +797,7 @@ function App(){
         u.voteImmune = avocatOn && p.id===na.salvateurTarget;
 
         // Empoisonneuse / Guérisseuse : potions consommées
-        if(p.role==='SORCIERE' && sorcVar==='ALCHIMISTE'){
+        if(p.id===act('SORCIERE') && sorcVar==='ALCHIMISTE'){
           const used=[['VIE',na.alchLife],['MORT',na.alchDeath],['SOMMEIL',na.alchSleep],['VERITE',na.alchTruth]].filter(x=>x[1]).map(x=>x[0]);
           u.alchUsed=[...(p.alchUsed||[]),...used];
         }
@@ -750,11 +809,11 @@ function App(){
         u.sageSuspect = false;
         u.noVoteBy = sleepIt&&msgIt?'both':sleepIt?'alch':msgIt?'corbeau':null;
         // Porc-Épic dévoré : les loups sont blessés la nuit suivante
-        if(p.role==='CHEVALIER' && hasVar('CHEVALIER',variants) && justDied.has(p.id) && (p.id===out.wolfKill||(p.id===na.gmgVictim&&!out.gmgHealed))) u.quillHit=nightCount;
+        if(out.quillHit===p.id) u.quillHit=nightCount;
         // Trappeur : un seul piège ; on retient la maison pour interdire la même la nuit suivante
-        if(p.role==='TRAPPEUR'){ u.lastTrap=na.trapTarget||null; if(out.trapTriggered) u.trapUsed=true; }
+        if(p.id===act('TRAPPEUR')){ u.lastTrap=na.trapTarget||null; if(out.trapTriggered) u.trapUsed=true; }
 
-        if(p.role==='SORCIERE' && sorcVar && sorcVar!=='ALCHIMISTE') u.potionsUsed=(p.potionsUsed||0)+(sorcVar==='EMPOISONNEUSE'?(na.poisonTargets||[]).filter(Boolean).length:(na.healTargets||[]).filter(Boolean).length);
+        if(p.id===act('SORCIERE') && sorcVar && sorcVar!=='ALCHIMISTE') u.potionsUsed=(p.potionsUsed||0)+(sorcVar==='EMPOISONNEUSE'?(na.poisonTargets||[]).filter(Boolean).length:(na.healTargets||[]).filter(Boolean).length);
 
         // Loup Vegan : les loups ont dévoré l'un des leurs (une seule fois dans la partie)
         if(p.role==='LOUP_VEGAN' && wolfAteWolf) u.vegHuntUsed=true;
@@ -763,16 +822,16 @@ function App(){
         if(out.divorcedIds.includes(p.id)){ u.lover=false; u.loverId=null; }
 
         // Victime des loups infectée
-        if(out.infected && p.id===na.wolfVictim){ u.isInfected=true; u.team='loups'; u.alive=true; }
+        if(out.infected && p.id===na.wolfVictim){ u.isInfected=true; u.team='loups'; }
 
         // Marionnettiste : sa marionnette meurt à sa place
-        if(out.puppet===p.id){ u.alive=true; u.marionnetteUsed=true; u.mute=true; }
+        if(out.puppets.includes(p.id)){ u.marionnetteUsed=true; u.mute=true; }
 
         // Puissante Mère des Loups : le Villageois ciblé perd son pouvoir
         if(mereHits && p.id===na.mereTarget) u.powerless=true;
 
         // Singe Savant : pouvoir consommé s'il est sorti
-        if(p.role==='SINGE_SAVANT' && na.singeOut) u.singeUsed=true;
+        if(p.id===act('SINGE_SAVANT') && na.singeOut) u.singeUsed=true;
 
         // Effets non-mortels
         if(p.id===na.corbeauTarget && !hasVar('CORBEAU',variants)) u.cursed=true;
@@ -783,22 +842,22 @@ function App(){
         if(p.role==='COMEDIEN'&&p.comedienCard){ u.comedienCards=[...(p.comedienCards||[]),p.comedienCard]; u.comedienCard=''; }
 
         // Infect père : marquer pouvoir utilisé
-        if(p.role==='INFECT_PERE' && na.infectTransform && na.wolfVictim) u.infectUsed=true;
+        if(p.id===act('INFECT_PERE') && na.infectTransform) u.infectUsed=true;
 
         // Sorcière : potions utilisées de façon PERMANENTE
-        if(p.role==='SORCIERE') {
+        if(p.id===act('SORCIERE')) {
           if(na.potionLifeUsed) u.potionLifeUsed=true;
           if(na.potionDeathTarget) u.potionDeathUsed=true;
         }
 
         // Renard : perd son pouvoir si aucun loup parmi ses 3 cibles
-        if(p.role==='RENARD' && p.alive && !hasVar('RENARD',variants) && na.renardTargets.some(id=>id!==null)) {
+        if(p.id===act('RENARD') && !hasVar('RENARD',variants) && na.renardTargets.some(id=>id!==null)) {
           const hasWolf = na.renardTargets.some(id=>{const t=prev.find(x=>x.id===id);return t&&isWolf(t);});
           if(!hasWolf) u.foxPower=false;
         }
 
         // Enfant sauvage : si son modèle meurt cette nuit, devient loup
-        if(u.role==='ENFANT_SAUVAGE' && u.alive && u.model && justDied.has(u.model)) {
+        if(u.role==='ENFANT_SAUVAGE' && u.alive && u.model && !u.turnedWolf && justDied.has(u.model)) {
           u.turnedWolf=true; u.team='loups';
         }
 
@@ -807,7 +866,8 @@ function App(){
     });
     // Sauvegarder le récap avant de reset
     const salSaved2=out.saved;
-    const psaved2=out.psaved;
+    const psaved2=out.psaved&&!out.infected;
+    const wasted=id=>!!(id&&lifeUseless(players,na,id));
     // Capturer l'état AVANT reset pour le récap complet
     const enchantedThisNight=players.filter(p=>p.enchanted&&p.alive);
     const chienLoupPlayer=players.find(p=>p.role==='CHIEN_LOUP');
@@ -830,6 +890,7 @@ function App(){
       wolfVictimSaved:salSaved2||psaved2||out.wolfTrapped,
       saviorType:out.wolfTrapped?'piege':salSaved2?'salvateur':psaved2?'potion':null,
       gmgVictimId:na.gmgVictim,
+      gmgBySalv:out.gmgHealed&&!(na.healTargets||[]).includes(na.gmgVictim),
       infectTransformed:out.infected?na.wolfVictim:null,
       loupBlancId:na.loupBlancTarget,
       // Village
@@ -838,6 +899,9 @@ function App(){
       potionDeathId:na.potionDeathTarget,
       potionLifeUsed:na.potionLifeUsed&&!!na.wolfVictim,
       potionLifeTargetId:na.potionLifeUsed?na.wolfVictim:null,
+      potionLifeWasted:na.potionLifeUsed&&wasted(na.wolfVictim),
+      alchLifeWasted:wasted(na.alchLife),
+      healWastedIds:(na.healTargets||[]).filter(wasted),
       voyanteTargetId:na.voyanteTarget,
       voyanteTargetIsWolf:na.voyanteTarget?isWolf(players.find(p=>p.id===na.voyanteTarget)||{}):null,
       renardTargetIds:na.renardTargets.filter(Boolean),
@@ -866,7 +930,9 @@ function App(){
       angeDechuTargetId:angeDechuPlayer?.angelTarget,
       // Nouveaux rôles
       deadIds:out.dead,
-      puppetId:out.puppet,
+      puppetIds:out.puppets,
+      lbPuppet:out.lbPuppet,
+      lbSaved:out.lbSaved,
       singeOut:!!na.singeOut,
       singeTargets:(na.singeTargets||[]).map(t=>({id:t.id,wolf:t.wolf})),
       singeDied:out.singeDied,
@@ -889,9 +955,9 @@ function App(){
       ancHitId:out.ancHit||null,
       rustyTargetId:out.rustyTarget||null,
       rustyDeadIds:out.rustyDead||[],
-      chasseurDeadId:!hasVar('CHASSEUR',variants)?(players.find(p=>p.role==='CHASSEUR'&&out.dead.includes(p.id))?.id||null):null,
+      chasseurDeadId:out.hunter,
       aurore:hasVar('LOUP_BLANC',variants),
-      quillHitId:hasVar('CHEVALIER',variants)?(players.find(p=>p.role==='CHEVALIER'&&p.alive&&out.dead.includes(p.id)&&(p.id===out.wolfKill||(p.id===na.gmgVictim&&!out.gmgHealed)))?.id||null):null,
+      quillHitId:out.quillHit,
       corbeauMessager:hasVar('CORBEAU',variants),
       fouineIds:hasVar('RENARD',variants)?(na.fouineTargets||[]).filter(Boolean):[],
       fouineSame:(na.fouineTargets||[]).filter(Boolean).length===2?(()=>{const [a,b]=na.fouineTargets.map(id=>players.find(p=>p.id===id));return campOf(a)===campOf(b);})():null,
@@ -907,10 +973,19 @@ function App(){
     });
     // Mémoriser la cible du Salvateur pour la nuit suivante
     setLastSalvateurTarget(na.salvateurTarget||null);
-    setNaState(mkNA());
+    setNaState(mkNA()); setNightIdx(0); setEveryNightIdx(0); setHuntPick(null);
     // Fermer les deux modals sans changer d'écran
     setShowNight(false);
     setShowEveryNight(false);
+  };
+
+  // Refaire la dernière nuit : on revient exactement avant son application, choix de la nuit compris
+  const redoNight=()=>{
+    const u=undoNight; if(!u) return;
+    setPlayers(u.players); setNightCount(u.nightCount); setLastNight(u.lastNight); setLastSalvateurTarget(u.lastSalvateurTarget);
+    setVoleurChosenRole(u.voleurChosenRole); setNaState({...mkNA(),...u.na});
+    setUndoNight(null); setUndoAsk(false); setShowRecap(false); setSelId(null); setHuntPick(null);
+    if(u.nightCount<=1){ setNightIdx(0); setShowNight(true); } else { setEveryNightIdx(0); setShowEveryNight(true); }
   };
 
   const assignRole=(pid,rk)=>setPlayers(prev=>{
@@ -926,7 +1001,7 @@ function App(){
     setPlayers(prev=>prev.map((p,i)=>({...mkP(i+1),name:p.name})));
     setActiveRoles({});
     setNightCount(1);
-    setNaState(mkNA());
+    setNaState(mkNA()); setNightIdx(0); setEveryNightIdx(0); setUndoNight(null);
     setVoleurChosenRole(null);
     setLastSalvateurTarget(null);
     setLastNight(null);
@@ -948,7 +1023,7 @@ function App(){
     setCount(kept.length);
     setActiveRoles({});
     setNightCount(1);
-    setNaState(mkNA());
+    setNaState(mkNA()); setNightIdx(0); setEveryNightIdx(0); setUndoNight(null);
     setVoleurChosenRole(null);
     setLastSalvateurTarget(null);
     setLastNight(null);
@@ -992,14 +1067,14 @@ function App(){
   );
 
   // Réordonner les joueurs (drag & drop)
-  const reorderPlayers=(fromIdx,toIdx)=>{
-    if(fromIdx===toIdx) return;
+  const reorderPlayers=(fromIdx,toIdx,keepIds)=>{
+    if(fromIdx===toIdx||fromIdx==null||toIdx<0||toIdx>=players.length) return;
     setPlayers(prev=>{
       const arr=[...prev];
       const [moved]=arr.splice(fromIdx,1);
       arr.splice(toIdx,0,moved);
       // Réassigner les IDs pour garder l'ordre visuel
-      return arr.map((p,i)=>({...p,id:i+1}));
+      return keepIds?arr:arr.map((p,i)=>({...p,id:i+1})); // en partie, amoureux, modèle, cibles… pointent vers ces numéros
     });
   };
 
@@ -1209,6 +1284,7 @@ function App(){
     if(it.role==='CHARMED') return activeRoles['JOUEUR_FLUTE']>0 && players.some(p=>p.alive&&p.enchanted);
     if(it.role==='LOUP') return players.some(p=>p.alive&&isWolf(p));
     if(it.role==='PUISSANTE_MERE'&&nightCount>2) return false;
+    if(it.role==='LOUP_BLANC'&&nightCount%2===1) return false;
     // Rôles avec joueur : seulement si ce joueur est vivant
     if(NEEDS_ALIVE.includes(it.role)) return activeRoles[it.role]>0 && players.some(p=>p.alive&&p.role===it.role);
     return activeRoles[it.role]>0;
@@ -1218,7 +1294,9 @@ function App(){
   const annabelle=hasVar('PETITE_FILLE',variants)?players.find(p=>p.role==='PETITE_FILLE'):null;
   const dollHolder=players.find(p=>p.doll);
   const annabelleWins=!!(annabelle&&annabelle.alive&&dollHolder&&!dollHolder.alive);
-  const winRaw=computeWinner(players,nightCount);
+  const hunter=!hasVar('CHASSEUR',variants)&&nightCount>1?players.find(p=>p.role==='CHASSEUR'&&!p.alive&&!p.huntDone&&!p.powerless&&!p.isInfected):null;
+  const hunterAsk=hunter&&!showRecap&&!showNight&&!showEveryNight&&!selId&&!undoAsk;
+  const winRaw=hunter?null:computeWinner(players,nightCount); // le tir du Chasseur peut encore tout changer
   const win=winRaw?{...winRaw,sig:winRaw.key+':'+players.filter(p=>p.alive).map(p=>p.id).join('-')}:null;
   const availRoles=Object.keys(activeRoles);
 
@@ -1250,7 +1328,7 @@ function App(){
 
                 // ── MORTS
                 const lnv=lastNight?.wolfVictimId?players.find(p=>p.id===lastNight.wolfVictimId):null;
-                if(lnv) events.push(<Bloc key="w"><S>🐺 Dévoré par les loups</S><V bold>{lnv.name} <span style={{fontSize:'13px',opacity:.6}}>({roleName(lnv.role,variants)})</span></V>{lastNight.puppetId===lnv.id&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>🪆 Sa marionnette meurt à sa place</span></V>}{lastNight.wolfVictimSaved&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>{lastNight.saviorType==='piege'?'🪤 Sauvé par le piège du Trappeur':lastNight.saviorType==='salvateur'?'🛡️ Sauvé par le Salvateur':'🧪 Sauvé par la potion'}</span></V>}</Bloc>);
+                if(lnv) events.push(<Bloc key="w"><S>🐺 Dévoré par les loups</S><V bold>{lnv.name} <span style={{fontSize:'13px',opacity:.6}}>({roleName(lnv.role,variants)})</span></V>{(lastNight.puppetId===lnv.id||(lastNight.puppetIds||[]).includes(lnv.id)&&!(lastNight.lbPuppet&&lastNight.loupBlancId===lnv.id))&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>🪆 Sa marionnette meurt à sa place</span></V>}{lastNight.wolfVictimSaved&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>{lastNight.saviorType==='piege'?'🪤 Sauvé par le piège du Trappeur':lastNight.saviorType==='salvateur'?'🛡️ Sauvé par le Salvateur':'🧪 Sauvé par la potion'}</span></V>}</Bloc>);
                 else events.push(<Bloc key="nw"><S>🐺 Les loups</S><V>{lastNight.wolvesHurt?'Blessés par le Porc-Épic : aucune victime':'Aucune victime'}</V></Bloc>);
                 if(lastNight.rustyDeadIds&&lastNight.rustyDeadIds.length) events.push(<Bloc key="rustyd"><S>⚔️ Épée rouillée</S><V bold>{lastNight.rustyDeadIds.map(N).join(', ')} meurt du tétanos</V></Bloc>);
                 if(lastNight.rustyTargetId) events.push(<Bloc key="rusty"><S>⚔️ Le Chevalier a été dévoré</S><V>Le loup à sa gauche, <b>{N(lastNight.rustyTargetId)}</b>, mourra la nuit prochaine</V></Bloc>);
@@ -1260,19 +1338,20 @@ function App(){
                 if(lastNight.quillHitId) events.push(<Bloc key="quill"><S>🦔 Le Porc-Épic a été dévoré</S><V>Ses piquants blessent les loups : <b>aucune victime la nuit prochaine</b></V></Bloc>);
                 if(lastNight.pickTargetId) events.push(<Bloc key="pick"><S>🪞 Le Miroir a copié un rôle</S><V bold>{N(lastNight.pickId)} devient {roleName(lastNight.pickRole,variants)||'?'}</V><V><span style={{fontSize:'13px',opacity:.65}}>Copié sur {N(lastNight.pickTargetId)}</span></V></Bloc>);
                 if(lastNight.fouineIds?.length===2) events.push(<Bloc key="fouine"><S>🦡 La Fouine a comparé</S><V bold>{lastNight.fouineIds.map(id=>N(id)).join(' et ')}</V><V><span style={{fontSize:'13px',color:lastNight.fouineSame?'var(--green)':'var(--blood)'}}>{lastNight.fouineSame?'Même camp':'Camps différents'}</span></V></Bloc>);
-                if(lastNight.gmgVictimId) events.push(<Bloc key="g"><S>👹 2ème victime (Grand Méchant Loup)</S><V bold>{N(lastNight.gmgVictimId)} <span style={{fontSize:'13px',opacity:.6}}>({roleName(players.find(p=>p.id===lastNight.gmgVictimId)?.role,variants)})</span></V>{lastNight.gmgHealed&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>{lastNight.trapTriggered&&lastNight.trapTargetId===lastNight.gmgVictimId?'🪤 Sauvé par le piège du Trappeur':lastNight.alchLifeId===lastNight.gmgVictimId?'⚗️ Sauvé par la potion de vie':'💚 Sauvé par la Guérisseuse'}</span></V>}</Bloc>);
+                if(lastNight.gmgVictimId) events.push(<Bloc key="g"><S>👹 2ème victime (Grand Méchant Loup)</S><V bold>{N(lastNight.gmgVictimId)} <span style={{fontSize:'13px',opacity:.6}}>({roleName(players.find(p=>p.id===lastNight.gmgVictimId)?.role,variants)})</span></V>{lastNight.gmgHealed&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>{lastNight.trapTriggered&&lastNight.trapTargetId===lastNight.gmgVictimId?'🪤 Sauvé par le piège du Trappeur':lastNight.alchLifeId===lastNight.gmgVictimId?'⚗️ Sauvé par la potion de vie':lastNight.gmgBySalv?'🛡️ Sauvé par le Salvateur':'💚 Sauvé par la Guérisseuse'}</span></V>}{(lastNight.puppetIds||[]).includes(lastNight.gmgVictimId)&&!(lastNight.lbPuppet&&lastNight.loupBlancId===lastNight.gmgVictimId)&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>🪆 Sa marionnette meurt à sa place</span></V>}</Bloc>);
                 if(lastNight.infectTransformed) events.push(<Bloc key="inf"><S>🦠 Transformé en loup (Infect Père)</S><V bold>{N(lastNight.infectTransformed)}</V></Bloc>);
-                if(lastNight.loupBlancId&&!(lastNight.trapTriggered&&lastNight.loupBlancId===lastNight.trapTargetId)) events.push(<Bloc key="lb"><S>{lastNight.aurore?"🌅 Tué par le Loup de l'Aurore":'🤍 Tué par le Loup Blanc'}</S><V bold>{N(lastNight.loupBlancId)}</V></Bloc>);
+                const lbLives=Array.isArray(lastNight.deadIds)&&!lastNight.deadIds.includes(lastNight.loupBlancId);
+                if(lastNight.loupBlancId&&!(lastNight.trapTriggered&&lastNight.loupBlancId===lastNight.trapTargetId)) events.push(<Bloc key="lb"><S>{`${lastNight.aurore?'🌅':'🤍'} ${lbLives?'Attaqué':'Tué'} par le ${lastNight.aurore?"Loup de l'Aurore":'Loup Blanc'}`}</S><V bold>{N(lastNight.loupBlancId)}{lbLives?' — survit':''}</V>{lastNight.lbPuppet&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>🪆 Sa marionnette meurt à sa place</span></V>}{lastNight.lbSaved&&<V><span style={{color:'var(--green)',fontSize:'13px'}}>🛡️ Protégé par le Salvateur</span></V>}</Bloc>);
                 const lnp=lastNight?.potionDeathId?players.find(p=>p.id===lastNight.potionDeathId):null;
                 if(lnp) events.push(<Bloc key="pd"><S color="var(--purple)">☠️ Tué par la potion de mort</S><V bold>{lnp.name}</V></Bloc>);
 
                 // ── SAUVETAGES / PROTECTION
-                if(lastNight.potionLifeUsed&&lastNight.potionLifeTargetId) events.push(<Bloc key="pv"><S color="var(--green)">🧪 Potion de vie utilisée</S><V bold>{N(lastNight.potionLifeTargetId)} — survit</V></Bloc>);
+                if(lastNight.potionLifeUsed&&lastNight.potionLifeTargetId) events.push(<Bloc key="pv"><S color="var(--green)">🧪 Potion de vie utilisée</S><V bold>{N(lastNight.potionLifeTargetId)}{lastNight.potionLifeWasted?' — gâchée':(lastNight.deadIds||[]).includes(lastNight.potionLifeTargetId)?' — meurt quand même':' — survit'}</V></Bloc>);
                 if(lastNight.poisonIds?.length) events.push(<Bloc key="pois"><S>☠️ Empoisonné</S><V bold>{lastNight.poisonIds.map(id=>N(id)).join(', ')}</V></Bloc>);
-                if(lastNight.healIds?.length) events.push(<Bloc key="heal"><S>💚 Soigné par la Guérisseuse</S><V bold>{lastNight.healIds.map(id=>N(id)).join(', ')} — survit</V></Bloc>);
+                if(lastNight.healIds?.length) events.push(<Bloc key="heal"><S>💚 Soigné par la Guérisseuse</S><V bold>{lastNight.healIds.map(id=>N(id)+((lastNight.healWastedIds||[]).includes(id)?' (gâchée)':'')).join(', ')}</V></Bloc>);
                 if(lastNight.trapTriggered) events.push(<Bloc key="trap"><S>🪤 Le piège du Trappeur s'est refermé</S><V>Devant la maison de <b>{N(lastNight.trapTargetId)}</b></V>{lastNight.trapWolfId?<V bold>{N(lastNight.trapWolfId)} <span style={{fontSize:'13px',opacity:.6}}>({roleName(players.find(p=>p.id===lastNight.trapWolfId)?.role,variants)})</span> — mort dans le piège</V>:<V>Aucun loup n'a pu être pris</V>}<V><span style={{fontSize:'13px',opacity:.65}}>Le Trappeur n'a plus de piège</span></V></Bloc>);
                 else if(lastNight.trapTargetId) events.push(<Bloc key="trap0"><S>🪤 Piège posé devant</S><V bold>{N(lastNight.trapTargetId)}</V><V><span style={{fontSize:'13px',opacity:.65}}>Personne n'est tombé dedans</span></V></Bloc>);
-                if(lastNight.alchLifeId) events.push(<Bloc key="alv"><S>⚗️ Potion de vie (Alchimiste)</S><V bold>{N(lastNight.alchLifeId)} — survit</V></Bloc>);
+                if(lastNight.alchLifeId) events.push(<Bloc key="alv"><S>⚗️ Potion de vie (Alchimiste)</S><V bold>{N(lastNight.alchLifeId)}{lastNight.alchLifeWasted?' — gâchée':(lastNight.deadIds||[]).includes(lastNight.alchLifeId)?' — meurt quand même':' — survit'}</V></Bloc>);
                 if(lastNight.alchDeathId) events.push(<Bloc key="ald"><S>⚗️ Potion de mort (Alchimiste)</S><V bold>{N(lastNight.alchDeathId)}</V></Bloc>);
                 if(lastNight.alchSleepId) events.push(<Bloc key="als"><S>💤 Potion de sommeil (Alchimiste)</S><V bold>{N(lastNight.alchSleepId)}</V><V><span style={{fontSize:'13px',opacity:.65}}>Ne vote pas aujourd'hui</span></V></Bloc>);
                 if(lastNight.alchTruthId) events.push(<Bloc key="alt"><S>🔍 Potion de vérité (Alchimiste)</S><V bold>{N(lastNight.alchTruthId)} <span style={{fontSize:'13px',opacity:.6}}>({roleName(players.find(p=>p.id===lastNight.alchTruthId)?.role,variants)})</span></V></Bloc>);
@@ -1329,6 +1408,7 @@ function App(){
       <div className="gstats">
         <span className="gstat w"><i/>{stats.wolves} loup{stats.wolves>1?'s':''}</span>
         <span className="gstat v"><i/>{stats.village} villageois</span>
+        {stats.solo>0&&<span className="gstat"><i style={{background:'var(--purple)'}}/>{stats.solo} solo</span>}
         {players.some(p=>!p.alive)&&<span className="gstat d"><i/>{players.filter(p=>!p.alive).length} mort{players.filter(p=>!p.alive).length>1?'s':''}</span>}
       </div>
 
@@ -1411,8 +1491,8 @@ function App(){
                 <text textAnchor="middle" y="0" dominantBaseline="central" style={{fontSize:`${emojiFS*.92}px`}}>{role?.emoji||'❓'}</text>
                 <rect x={-pillW/2} y={nameDY-nameFS*1.18} width={pillW} height={pillH} rx={pillH/2} fill="rgba(var(--deep-rgb),.86)" stroke="rgba(255,255,255,.12)" strokeWidth=".15"/>
                 <text textAnchor="middle" y={nameDY-nameFS*.05} style={{fontSize:`${nameFS}px`,fill:'var(--ink)',fontWeight:600,textDecoration:dead?'line-through':'none'}}>{label}</text>
-                {!dead&&(p.doll||p.voteImmune||p.noVote||p.sageSuspect)&&(
-                  <text x={-nodeR*.8} y={-nodeR*.7} textAnchor="middle" dominantBaseline="central" style={{fontSize:`${nameFS*1.1}px`}}>{p.doll?'🧸':p.voteImmune?'💼':p.noVoteBy==='corbeau'?'✉️':p.noVoteBy==='sage'?'🦉':p.noVote?'💤':'⚖️'}</text>
+                {!dead&&(p.doll||p.voteImmune||p.noVote||p.sageSuspect||p.cursed)&&(
+                  <text x={-nodeR*.8} y={-nodeR*.7} textAnchor="middle" dominantBaseline="central" style={{fontSize:`${nameFS*1.1}px`}}>{p.doll?'🧸':p.voteImmune?'💼':p.noVoteBy==='corbeau'?'✉️':p.noVoteBy==='sage'?'🦉':p.noVote?'💤':p.sageSuspect?'⚖️':'🦅'}</text>
                 )}
                 {!dead&&(p.mute||p.powerless)&&(
                   <text x={nodeR*.8} y={-nodeR*.7} textAnchor="middle" dominantBaseline="central" style={{fontSize:`${nameFS*1.1}px`}}>{p.powerless?'⛔':'🤐'}</text>
@@ -1430,8 +1510,10 @@ function App(){
 
         {/* Boutons : l'action attendue est mise en avant */}
         <div className="gbtns">
-          <button className={`gbtn${nightCount<=1?' pri':''}`} onClick={()=>{setNightIdx(0);setShowNight(true);}}>{nightCount<=1?'Lancer la 1ère nuit →':'1ère nuit'}</button>
-          <button className={`gbtn${nightCount>1?' pri':''}`} onClick={()=>{setEveryNightIdx(0);setShowEveryNight(true);}}>{nightCount>1?`Lancer la nuit ${nightCount} →`:'Nuit suivante'}</button>
+          {nightCount>1&&undoNight&&<button className="gbtn" onClick={()=>setUndoAsk(true)}>↩ Refaire la nuit {nightCount-1}</button>}
+          {nightCount<=1
+            ?<button className="gbtn pri" onClick={()=>setShowNight(true)}>{nightIdx>0?'Reprendre la 1ère nuit →':'Lancer la 1ère nuit →'}</button>
+            :<button className="gbtn pri" onClick={()=>setShowEveryNight(true)}>{everyNightIdx>0?`Reprendre la nuit ${nightCount} →`:`Lancer la nuit ${nightCount} →`}</button>}
         </div>
         {/* Récap + Ordre de nuit côte à côte */}
         <div className="gpanels">
@@ -1471,7 +1553,7 @@ function App(){
         // Suite normale d'une élimination : Avocat, puis Servante, puis mort
         const killFlow=()=>{
           if(p.voteImmune){setImmuneAsk(p.id);return;}
-          const serv=players.find(x=>x.role==='SERVANTE'&&x.alive&&x.id!==p.id&&!x.powerless);
+          const serv=players.find(x=>x.role==='SERVANTE'&&x.alive&&x.id!==p.id&&!x.powerless&&!x.isInfected);
           if(serv){setServanteAsk(p.id);return;}
           toggleAlive(p.id);setSelId(null);
         };
@@ -1491,7 +1573,7 @@ function App(){
               {p.role==='ENFANT_SAUVAGE'&&p.model&&<div className="minfo" style={{color:'var(--green)'}}>🌿 Modèle : {players.find(x=>x.id===p.model)?.name||'?'}</div>}
               {p.enchanted&&<div className="minfo" style={{color:'var(--purple)'}}>🎵 Joueur charmé</div>}
               {isRealWolf(p)&&<div className="minfo" style={{color:'var(--blood)'}}>🐺 Camp des Loups</div>}
-              {p.role==='LOUP_VEGAN'&&<div className="minfo" style={{color:'var(--green)'}}>🥬 Se réveille avec les Loups mais joue pour le Village{p.vegHuntUsed?' · les loups ont déjà dévoré l\'un des leurs':''}</div>}
+              {p.role==='LOUP_VEGAN'&&!p.isInfected&&<div className="minfo" style={{color:'var(--green)'}}>🥬 Se réveille avec les Loups mais joue pour le Village{p.vegHuntUsed?' · les loups ont déjà dévoré l\'un des leurs':''}</div>}
               {p.doll&&<div className="minfo" style={{color:'var(--purple)'}}>🧸 Porte la poupée d'Annabelle</div>}
               {p.voteImmune&&p.alive&&<div className="minfo" style={{color:'var(--amber)'}}>💼 Défendu par l'Avocat : ne peut pas être éliminé au vote aujourd'hui</div>}
               {p.role==='SORCIERE'&&hasVar('SORCIERE',variants)&&getVar('SORCIERE',variants).key!=='ALCHIMISTE'&&<div className="minfo" style={{color:'var(--muted)'}}>{getVar('SORCIERE',variants).emoji} Potions restantes : {Math.max(0,2-(p.potionsUsed||0))} / 2</div>}
@@ -1499,6 +1581,7 @@ function App(){
               {p.role==='ANCIEN'&&!hasVar('ANCIEN',variants)&&p.alive&&<div className="minfo" style={{color:'var(--muted)'}}>👴 {p.ancienLifeUsed?'Plus qu\'une vie : la prochaine attaque des Loups le tuera':'Deux vies contre les Loups'}</div>}
               {isAurore(p)&&p.alive&&<div className="minfo" style={{color:'var(--muted)'}}>🌅 {p.aurLifeUsed?'Plus qu\'une vie : la prochaine attaque des Loups le tuera':'Deux vies contre les Loups'} · une seule s'il est brûlé ou empoisonné</div>}
               {p.role==='TRAPPEUR'&&<div className="minfo" style={{color:'var(--muted)'}}>🪤 {p.trapUsed?'Piège déjà déclenché — plus de piège':'Piège disponible'}</div>}
+              {p.cursed&&p.alive&&<div className="minfo" style={{color:'var(--amber)'}}>🦅 Désigné par le Corbeau : +2 voix contre lui au vote d'aujourd'hui</div>}
               {p.noVote&&p.alive&&<div className="minfo" style={{color:'var(--amber)'}}>{p.noVoteBy==='sage'?"🦉 Le Sage s'est trompé — il ne vote pas aujourd'hui":p.noVoteBy==='corbeau'?"✉️ Désigné par le Corbeau Messager — ne vote pas aujourd'hui":p.noVoteBy==='both'?"💤 Endormi et désigné par le Corbeau Messager — ne vote pas aujourd'hui":"💤 Endormi par la potion de sommeil — ne vote pas aujourd'hui"}</div>}
               {p.sageSuspect&&p.alive&&<div className="minfo" style={{color:'var(--amber)'}}>⚖️ Désigné par le Sage : le vote du jour se fait uniquement entre {players.filter(x=>x.sageSuspect&&x.alive).map(x=>x.name).join(', ')}</div>}
               {p.role==='CHEVALIER'&&hasVar('CHEVALIER',variants)&&!p.alive&&p.quillHit!=null&&p.quillHit===nightCount-1&&<div className="minfo" style={{color:'var(--amber)'}}>🦔 Les loups sont blessés : ils ne tueront personne la nuit prochaine</div>}
@@ -1521,7 +1604,7 @@ function App(){
               {p.role==='COMEDIEN'&&(p.comedienCards||[]).length>0&&<div className="minfo" style={{color:'var(--muted)'}}>🎭 Cartes déjà jouées : {p.comedienCards.join(', ')}</div>}
               {p.role==='IDIOT'&&p.idiotRevealed&&<div className="minfo" style={{color:'var(--amber)'}}>🤪 Idiot révélé : reste en vie mais ne vote plus</div>}
               {p.mute&&<div className="minfo" style={{color:'var(--amber)'}}>🪆 Marionnette utilisée — ne peut plus parler, seulement voter</div>}
-              {p.powerless&&<div className="minfo" style={{color:'var(--blood)'}}>👑 Pouvoir supprimé par la Mère des Loups</div>}
+              {p.powerless&&<div className="minfo" style={{color:'var(--blood)'}}>{p.powerlessBy==='ancien'?"👴 Pouvoir perdu : l'Ancien a été éliminé par le village":'👑 Pouvoir supprimé par la Mère des Loups'}</div>}
               {p.role==='SINGE_SAVANT'&&p.singeUsed&&<div className="minfo" style={{color:'rgba(var(--ink-rgb),.69)'}}>🐒 Pouvoir déjà utilisé</div>}
               {/* TIREUR D'ÉLITE : tir de jour */}
               {isTireur&&p.alive&&(
@@ -1530,7 +1613,7 @@ function App(){
                 :(
                   <div className="shot">
                     <div className="shot-t">🎯 Tirer pendant le débat</div>
-                    <div className="shot-s">Loup abattu : le Tireur reste en vie. Sinon il meurt avec sa cible.</div>
+                    <div className="shot-s">Loup abattu (Loup de l'Aurore compris) : le Tireur reste en vie. Sinon il meurt avec sa cible.</div>
                     <div style={{display:'flex',gap:'8px',marginTop:'8px'}}>
                       <select value={shotTarget} onChange={e=>setShotTarget(e.target.value)} className="shot-sel">
                         <option value="">— Cible —</option>
@@ -1574,16 +1657,17 @@ function App(){
               })()}
               {voteAsk===p.id&&(
                 <div className="servq">
-                  <div className="servq-t">{p.role==='IDIOT'?'🤪':'👴'} {p.name} est-il éliminé par le vote du village&nbsp;?</div>
-                  <div className="servq-s">{p.role==='IDIOT'?"Si oui, il révèle sa carte et reste en vie, mais ne vote plus.":"Si oui, tous les villageois à pouvoir perdent leur pouvoir jusqu'à la fin de la partie."}</div>
+                  <div className="servq-t">{p.role!=='ANCIEN'?`${p.role==='ANGE'?'😇':'🤪'} ${p.name} est-il éliminé par le vote du village\u00a0?`:"👴 L'Ancien est éliminé par le village\u00a0: les villageois perdent leurs pouvoirs\u00a0?"}</div>
+                  <div className="servq-s">{p.role==='ANGE'?"Si oui, l'Ange gagne immédiatement la partie. Une autre mort (tir du Chasseur, chagrin…) ne compte pas.":p.role==='IDIOT'?"Si oui, il révèle sa carte et reste en vie, mais ne vote plus.":(()=>{const v=players.filter(x=>x.id!==p.id&&x.alive&&!x.powerless&&hasVillagePower(x));return <>{v.length?<>Perdraient leur pouvoir&nbsp;: <b>{v.map(x=>`${x.name} (${roleName(x.role,variants)})`).join(', ')}</b>.</>:'Aucun villageois à pouvoir encore en jeu.'} Les loups et les rôles solo gardent le leur.</>;})()}</div>
                   <div style={{display:'flex',gap:'8px',marginTop:'10px'}}>
-                    <button className="mb cls" style={{flex:1}} onClick={()=>{setVoteAsk(null);toggleAlive(p.id);setSelId(null);}}>Autre cause</button>
+                    <button className="mb cls" style={{flex:1}} onClick={()=>{setVoteAsk(null);if(p.role!=='ANCIEN'){toggleAlive(p.id);setSelId(null);}else killFlow();}}>{p.role!=='ANCIEN'?'Autre cause':'Non, ils les gardent'}</button>
                     <button className="mb kill" style={{flex:1}} onClick={()=>{
                       setVoteAsk(null);
                       if(p.role==='IDIOT'){ setPlayers(prev=>prev.map(x=>x.id===p.id?{...x,idiotRevealed:true}:x)); setSelId(null); return; }
-                      setPlayers(prev=>prev.map(x=>x.id!==p.id&&x.alive&&hasVillagePower(x)?{...x,powerless:true}:x));
+                      if(p.role==='ANGE'){ setPlayers(prev=>prev.map(x=>x.id===p.id?{...x,votedOut:true}:x)); killFlow(); return; }
+                      setPlayers(prev=>prev.map(x=>x.id!==p.id&&x.alive&&!x.powerless&&hasVillagePower(x)?{...x,powerless:true,powerlessBy:'ancien'}:x));
                       killFlow();
-                    }}>Oui, par le vote</button>
+                    }}>{p.role!=='ANCIEN'?'Oui, par le vote':'Oui, ils les perdent'}</button>
                   </div>
                 </div>
               )}
@@ -1599,7 +1683,7 @@ function App(){
               )}
               <div className="mod-btns" style={{marginTop:'8px'}}>
                 {p.alive?(servanteAsk===p.id||immuneAsk===p.id||voteAsk===p.id?null:<button className="mb kill" onClick={()=>{
-                  if(!p.voteImmune&&((p.role==='ANCIEN'&&!hasVar('ANCIEN',variants))||(p.role==='IDIOT'&&!p.idiotRevealed&&!p.powerless))){setVoteAsk(p.id);return;}
+                  if(!p.voteImmune&&((p.role==='ANCIEN'&&!hasVar('ANCIEN',variants))||(p.role==='IDIOT'&&!p.idiotRevealed&&!p.powerless&&!p.isInfected)||(p.role==='ANGE'&&nightCount===2&&!p.isInfected))){setVoteAsk(p.id);return;}
                   killFlow();
                 }}>🗡️ Tuer le joueur</button>):<button className="mb rev" onClick={()=>{toggleAlive(p.id);setSelId(null);}}>↩ Ressusciter</button>}
                 {/* Transformer en loup — visible si le joueur est vivant et pas déjà loup */}
@@ -1612,10 +1696,10 @@ function App(){
                     🐺 Transformer en Loup-Garou
                   </button>
                 )}
-                {p.alive&&isWolf(p)&&p.role!=='LOUP_VEGAN'&&(
+                {p.alive&&(p.isInfected||(p.role==='ENFANT_SAUVAGE'&&p.turnedWolf)||(p.role==='CHIEN_LOUP'&&p.team==='loups'))&&(
                   <button className="mb cls" style={{borderColor:'rgba(94,234,169,.32)',color:'var(--green)'}}
                     onClick={()=>{
-                      setPlayers(prev=>prev.map(x=>x.id===p.id?{...x,isInfected:false,team:ROLES[x.role]?.team||'village'}:x));
+                      setPlayers(prev=>prev.map(x=>x.id===p.id?{...x,isInfected:false,turnedWolf:false,team:x.role==='CHIEN_LOUP'?'village':(roleTeam(x.role,variants)||'village')}:x));
                       setSelId(null);
                     }}>
                     🌿 Retirer du camp Loups
@@ -1639,7 +1723,7 @@ function App(){
               <div className="mod-name" style={{marginTop:'4px'}}>{N(shotResult.targetId)} est abattu</div>
               <div className={`shotres ${shotResult.wolf?'g':'r'}`}>
                 {shotResult.wolf
-                  ?<>C'était un Loup&nbsp;! {N(shotResult.shooterId)} reste en vie (plus de tir).</>
+                  ?<>C'était {shotResult.aurore?"le Loup de l'Aurore":'un Loup'}&nbsp;! {N(shotResult.shooterId)} reste en vie (plus de tir).</>
                   :<>Ce n'était pas un Loup&nbsp;: {N(shotResult.shooterId)} meurt avec lui.</>}
               </div>
               {shotResult.chain.length>0&&<div className="shotres p">💔 Mort de chagrin : {shotResult.chain.map(N).join(', ')}</div>}
@@ -1713,7 +1797,7 @@ function App(){
           <div className="pmod" style={{maxWidth:'420px',maxHeight:'82vh'}}
             onClick={e=>e.stopPropagation()}>
             <div className="mod-name" style={{textAlign:'center'}}>Réorganiser les joueurs</div>
-            <p style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',textAlign:'center',marginBottom:'14px'}}>Glissez les joueurs pour changer leur place à la table</p>
+            <p style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',textAlign:'center',marginBottom:'14px'}}>Flèches ou glisser-déposer pour changer leur place à la table</p>
             <div style={{display:'flex',flexDirection:'column',gap:'4px'}}>
               {players.map((p,i)=>(
                 <div key={p.id}
@@ -1723,14 +1807,16 @@ function App(){
                   onDragStart={e=>{e.dataTransfer.effectAllowed='move';setDragIdx(i);}}
                   onDragEnd={()=>setDragIdx(null)}
                   onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';}}
-                  onDrop={e=>{e.preventDefault();reorderPlayers(dragIdx,i);setDragIdx(null);}}
+                  onDrop={e=>{e.preventDefault();reorderPlayers(dragIdx,i,true);setDragIdx(null);}}
                   style={{background:dragIdx===i?'rgba(var(--acc-rgb),.10)':'transparent',borderRadius:'16px',transition:'background .15s'}}
                 >
                   <span className="drag-handle no-select" style={{fontSize:'16px'}}>⠿</span>
                   <span className="plist-i">{i+1}</span>
                   <span style={{fontFamily:"inherit",fontSize:'16px',color:'var(--ink)',flex:1}}>{p.name}</span>
-                  {p.role&&<span style={{fontSize:'18px'}}>{ROLES[p.role]?.emoji}</span>}
+                  {p.role&&<span style={{fontSize:'18px'}}>{roleEmoji(p.role,variants)}</span>}
                   <span className={`gpill ${p.alive?'ok':'bad'}`}>{p.alive?'vivant':'mort'}</span>
+                  <button className="pfold" disabled={i===0} style={i===0?{opacity:.3}:null} aria-label="Monter" onClick={()=>reorderPlayers(i,i-1,true)}>▴</button>
+                  <button className="pfold" disabled={i===players.length-1} style={i===players.length-1?{opacity:.3}:null} aria-label="Descendre" onClick={()=>reorderPlayers(i,i+1,true)}>▾</button>
                 </div>
               ))}
             </div>
@@ -1808,7 +1894,8 @@ function App(){
               const mn=A('MARIONNETTISTE'); if(mn) L.push(['🪆','Marionnettiste',mn.marionnetteUsed?'Marionnette utilisée (muet)':'Marionnette disponible']);
               const tr=A('CHASSEUR'); if(tr&&hasVar('CHASSEUR',variants)) L.push(['🎯',"Tireur d'élite",tr.shotUsed?'Tir utilisé':'Tir disponible']);
               const tp=A('TRAPPEUR'); if(tp) L.push(['🪤','Trappeur',tp.trapUsed?'Piège déjà déclenché':`Piège disponible${tp.lastTrap?` · pas devant ${players.find(p=>p.id===tp.lastTrap)?.name||'?'} la nuit prochaine`:''}`]);
-              const nv=players.filter(p=>p.noVote&&p.alive); if(nv.length) L.push(['🚫','Pas de vote',`${nv.map(p=>p.name).join(', ')} ne vote${nv.length>1?'nt':''} pas aujourd'hui`]);
+              const cz=players.find(p=>p.cursed&&p.alive); if(cz) L.push(['🦅','Corbeau',`${cz.name} a +2 voix contre lui au vote d'aujourd'hui`]);
+              const nv=players.filter(p=>(p.noVote||p.idiotRevealed)&&p.alive); if(nv.length) L.push(['🚫','Pas de vote',`${nv.map(p=>p.name).join(', ')} ne vote${nv.length>1?'nt':''} pas aujourd'hui`]);
               const sg2=A('ANCIEN'); if(sg2&&hasVar('ANCIEN',variants)) L.push(['🦉','Le Sage',sg2.sageUsed?'Question déjà posée':'Question disponible (pendant le jour)']);
               const sus=players.filter(p=>p.sageSuspect&&p.alive); if(sus.length) L.push(['⚖️','Vote limité',`Le vote du jour se fait uniquement entre ${sus.map(p=>p.name).join(', ')}`]);
               const au=players.find(p=>isAurore(p)&&p.alive); if(au) L.push(['🌅',"Loup de l'Aurore",`${au.aurLifeUsed?'Une seule vie restante':'Deux vies contre les Loups'} · ${nightCount%2===0?'se réveille la nuit prochaine':'ne se réveille pas la nuit prochaine'}`]);
@@ -1819,7 +1906,7 @@ function App(){
               const holder=players.find(p=>p.doll&&p.alive); if(holder) L.push(['🧸','Poupée',`Chez ${holder.name}`]);
               const lv=players.filter(p=>p.lover&&p.alive); if(lv.length) L.push(['💘','Amoureux',lv.map(p=>p.name).join(' & ')]);
               const ch=players.filter(p=>p.enchanted&&p.alive); if(ch.length) L.push(['🎵','Enchantés',ch.map(p=>p.name).join(', ')]);
-              const pw=players.filter(p=>p.powerless&&p.alive); if(pw.length) L.push(['👑','Sans pouvoir',pw.map(p=>p.name).join(', ')]);
+              const pw=players.filter(p=>p.powerless&&p.alive); if(pw.length) L.push(['⛔','Sans pouvoir',pw.map(p=>p.name).join(', ')]);
               if(!L.length) return null;
               return(
                 <div className="bigsec">
@@ -1846,9 +1933,42 @@ function App(){
             <div className="bigov-stats">
               <span className="gstat w"><i/>{stats.wolves} loup{stats.wolves>1?'s':''}</span>
               <span className="gstat v"><i/>{stats.village} villageois</span>
+        {stats.solo>0&&<span className="gstat"><i style={{background:'var(--purple)'}}/>{stats.solo} solo</span>}
               <span className="gstat d"><i/>{players.filter(p=>p.alive).length} en vie</span>
             </div>
             <button className="btn-p" onClick={()=>setShowRecap(false)}>{win&&winSeen!==win.sig?'Voir la suite →':'Retour à la table'}</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── TIR DU CHASSEUR ── */}
+      {hunterAsk&&(()=>{
+        const end=target=>{setPlayers(prev=>{const n=prev.map(p=>p.id===hunter.id?{...p,huntDone:true}:p);return target?killDay(n,target,nightCount):n;});setHuntPick(null);};
+        return(
+          <div className="ov" style={{zIndex:330}}>
+            <div className="pmod hunt">
+              <div className="mod-name" style={{textAlign:'center'}}>🏹 Le Chasseur est mort</div>
+              <p className="mod-desc" style={{textAlign:'center'}}>{hunter.name} désigne un joueur qui meurt avec lui.</p>
+              <MultiPick swap max={1} selected={huntPick?[huntPick]:[]} onToggle={id=>setHuntPick(id===huntPick?null:id)}
+                options={players.filter(p=>p.alive).map(p=>({id:p.id,label:p.name,sub:p.role?roleName(p.role,variants):null}))}/>
+              <div style={{display:'flex',gap:'8px',marginTop:'12px'}}>
+                <button className="mb cls" style={{flex:1}} onClick={()=>end(null)}>Il ne tire pas</button>
+                <button className="mb kill" style={{flex:1}} disabled={!huntPick} onClick={()=>end(huntPick)}>Il l'emporte</button>
+              </div>
+            </div>
+          </div>);
+      })()}
+
+      {/* ── REFAIRE LA DERNIÈRE NUIT ── */}
+      {undoAsk&&undoNight&&(
+        <div className="ov" style={{zIndex:330}} onClick={()=>setUndoAsk(false)}>
+          <div className="pmod" onClick={e=>e.stopPropagation()}>
+            <div className="mod-name" style={{textAlign:'center'}}>Refaire la nuit {undoNight.nightCount} ?</div>
+            <p className="mod-desc" style={{textAlign:'center'}}>La partie revient juste avant la fin de cette nuit, avec vos choix. Tout ce qui s'est passé depuis (morts de la nuit, vote du jour) est annulé.</p>
+            <div style={{display:'flex',gap:'8px',marginTop:'12px'}}>
+              <button className="mb cls" style={{flex:1}} onClick={()=>setUndoAsk(false)}>Annuler</button>
+              <button className="mb kill" style={{flex:1}} onClick={redoNight}>Refaire la nuit</button>
+            </div>
           </div>
         </div>
       )}
@@ -1927,7 +2047,8 @@ function ChipSelect({value,onChange,children,style}){
   );
 }
 
-function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFinish,assignRole,title,isFirstNight,voleurChosenRole,setVoleurChosenRole,activeRoles,lastSalvateurTarget,variants,wolvesHurt}){
+function NightSlide({slides,idx:rawIdx,setIdx,players,setPlayers,na,setNA,onClose,onFinish,assignRole,title,isFirstNight,voleurChosenRole,setVoleurChosenRole,activeRoles,lastSalvateurTarget,variants,wolvesHurt}){
+  const idx=Math.min(rawIdx,slides.length-1); // un rôle a pu disparaître depuis la fermeture
   const slide=slides[idx];
   // Minuteur 30 s (amoureux en variante)
   const [tLeft,setTLeft]=React.useState(null);
@@ -1983,7 +2104,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
   };
   const avoc=hasVar('SALVATORE',variants);
   // Maison piégée par le Trappeur (info réservée au meneur)
-  const trapOn=id=>{const tp=players.find(p=>p.role==='TRAPPEUR'&&p.alive&&!p.trapUsed&&!isPowerless(p,na));return !!id&&!!tp&&na.trapTarget===id;};
+  const trapOn=id=>{const tp=(a=>a&&!a.trapUsed&&!cantAct(a,na)?a:null)(actor(players,'TRAPPEUR'));return !!id&&!!tp&&na.trapTarget===id;};
   const TrapHint=({id})=>trapOn(id)?<div className="nscfm a">🪤 Maison piégée ! L'attaque échouera et un loup tombera dans le piège (voir le récap)</div>:null;
   const tc={loups:'tl',village:'tv',solo:'ts',variable:'ta',recap:'tr'}[team]||'tv';
 
@@ -2010,10 +2131,18 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
   // RENARD a son propre bloc UI — ENFANT_SAUVAGE est dans SIMPLE + a un bloc modèle en bonus
   const isSimpleFirstNight=isFirstNight&&SIMPLE_FIRST.includes(role);
   const cur=getAssigned(role);
+  const NEED_ACTOR=['CUPIDON','SORCIERE','SALVATORE','TRAPPEUR','CORBEAU','VOYANTE','RENARD','NOCTAMBULE','SINGE_SAVANT','PUISSANTE_MERE','INFECT_PERE','GRAND_MECHANT_LOUP','LOUP_VEGAN','JOUEUR_FLUTE','PETITE_FILLE','LOUP'];
   const lbActif=slide.actif!==false; // pour loup blanc : actif=false = nuit de repos
   // Joueur assigné à ce rôle transformé en loup ? → bloquer ses actions
-  const assignedForRole=role==='LOUP'||role==='LOVER'||role==='CHARMED'?null:players.find(p=>p.role===role&&p.alive);
-  const rolePlayerInfected=assignedForRole?.isInfected===true||isPowerless(assignedForRole,na);
+  const assignedForRole=role==='LOUP'||role==='LOVER'||role==='CHARMED'?null:actor(players,role);
+  // Le Noctambule ne bloque que les pouvoirs de la nuit. Les choix uniques de la 1re nuit (Cupidon, Chien-Loup, modèle…) sont gardés,
+  // et les rôles sans pouvoir de nuit ne sont pas concernés.
+  const FIRST_CHOICE=['CUPIDON','CHIEN_LOUP','ENFANT_SAUVAGE','ANGE_DECHU',...(hasVar('PETITE_FILLE',variants)?['PETITE_FILLE']:[]),...(hasVar('VOLEUR',variants)?[]:['VOLEUR'])];
+  const NO_NIGHT_POWER=['VOLEUR','VILLAGEOIS','ANGE','BOUC','IDIOT','SERVANTE','JUGE_BEGUE','DEUX_SOEURS','TROIS_FRERES','MONTREUR_OURS'];
+  const noctHere=!!assignedForRole&&na.noctTarget===assignedForRole.id&&!assignedForRole.powerless;
+  const noctFree=noctHere&&isFirstNight&&(FIRST_CHOICE.includes(role)||NO_NIGHT_POWER.includes(role)||(role==='CHASSEUR'&&hasVar('CHASSEUR',variants))||(role==='ANCIEN'&&hasVar('ANCIEN',variants)));
+  const blockedNow=!!assignedForRole&&!assignedForRole.isInfected&&!noctFree&&isPowerless(assignedForRole,na);
+  const rolePlayerInfected=assignedForRole?.isInfected===true||blockedNow;
 
   return(
     <div className="nsw">
@@ -2026,7 +2155,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
 
       <div className="nsbody">
         {/* RÉCAP */}
-        {isRecap&&(()=>{
+        {isRecap&&(na=>{
           const out=computeNight(players,na);
           const P=id=>players.find(x=>x.id===id);
           const deadThisNight=out.dead.map(P).filter(Boolean);
@@ -2047,6 +2176,20 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
               }
             </div>
             <div className="nsdiv"/>
+            {(()=>{
+              if(!isFirstNight) return null;
+              const L=[],nm=l=>l.map(p=>p.name).join(', ');
+              const none=players.filter(p=>!p.role); if(none.length) L.push(`Sans rôle : ${nm(none)}`);
+              const spare=(activeRoles?.VOLEUR&&!hasVar('VOLEUR',variants))||players.some(p=>p.wasVoleur);
+              if(none.length&&!spare){ const miss=Object.keys(activeRoles||{}).map(rk=>[rk,activeRoles[rk]*(rk==='TROIS_FRERES'?3:rk==='DEUX_SOEURS'?2:1)-players.filter(p=>p.role===rk).length]).filter(x=>x[1]>0); if(miss.length) L.push(`Rôles pas encore donnés : ${miss.map(([rk,k])=>roleName(rk,variants)+(k>1?` ×${k}`:'')).join(', ')}`); }
+              const has=rk=>players.find(p=>p.role===rk);
+              if(has('CUPIDON')&&players.filter(p=>p.lover).length<2) L.push("Cupidon n'a pas désigné 2 amoureux");
+              if(has('CHIEN_LOUP')&&!['loups','village'].includes(has('CHIEN_LOUP').team)) L.push("Le Chien-Loup n'a pas choisi son camp");
+              if(has('ENFANT_SAUVAGE')&&!has('ENFANT_SAUVAGE').model) L.push("L'Enfant Sauvage n'a pas de modèle");
+              if(has('ANGE_DECHU')&&!has('ANGE_DECHU').angelTarget) L.push("L'Ange Déchu n'a pas désigné sa victime");
+              if(has('PETITE_FILLE')&&hasVar('PETITE_FILLE',variants)&&!na.dollTo) L.push("Annabelle n'a pas donné sa poupée");
+              return L.length?<div className="nsblock check" style={{width:'100%'}}><div className="nsblock-t">À vérifier avant de terminer</div>{L.map(x=><div key={x} className="nsblock-s">{x}</div>)}</div>:null;
+            })()}
             <div className="rc d" style={{width:'100%'}}>
               <div className="rct">🐺 Les loups ont dévoré</div>
               {wolfVP?(
@@ -2056,14 +2199,14 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {out.saved&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🛡️ Sauvé par le Salvateur — reste en vie</div>}
                   {out.psaved&&!out.saved&&!out.wolfTrapped&&!out.infected&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🧪 Sauvé par la potion de vie — reste en vie</div>}
                   {out.psaved&&lifeUseless(players,na,wolfVP.id)&&<div className="rctx" style={{color:'var(--amber)',fontSize:'14px',marginTop:'4px'}}>🧪 Potion de vie gâchée : {lifeUseless(players,na,wolfVP.id)}. Elle est perdue</div>}
-                  {out.puppet===wolfVP.id&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🪆 Sa marionnette meurt à sa place — il ne pourra plus parler</div>}
-                  {out.infected&&<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>🦠 Transformé en loup — survit</div>}
+                  {out.puppets.includes(wolfVP.id)&&!(out.lbPuppet&&na.loupBlancTarget===wolfVP.id)&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px',marginTop:'4px'}}>🪆 Sa marionnette meurt à sa place — il ne pourra plus parler</div>}
+                  {out.infected&&<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>🦠 Transformé en loup{out.dead.includes(wolfVP.id)?', mais il meurt quand même cette nuit (autre cause)':' — survit'}</div>}
                   {na.infectTransform&&!out.infected&&<div className="rctx" style={{color:'var(--amber)',fontSize:'14px',marginTop:'4px'}}>🦠 Infection ratée : non transformé. L'Infect Père perd quand même son pouvoir</div>}
                   {out.dead.includes(wolfVP.id)&&<div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'4px'}}>💀 Éliminé cette nuit</div>}
                 </div>
               ):<div className="rctx" style={{opacity:.4,fontStyle:'normal'}}>{wolvesHurt?'🦔 Blessés par le Porc-Épic : aucune victime cette nuit':"Personne n'a été ciblé"}</div>}
             </div>
-            {hasVar('CHEVALIER',variants)&&players.some(p=>p.role==='CHEVALIER'&&p.alive&&out.dead.includes(p.id)&&(p.id===out.wolfKill||(p.id===na.gmgVictim&&!out.gmgHealed)))&&(
+            {out.quillHit&&(
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">🦔 Le Porc-Épic a été dévoré</div>
                 <div className="rctx">Ses piquants blessent les loups : <strong>aucune victime la nuit prochaine</strong></div>
@@ -2083,10 +2226,10 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                 <div className="rctx" style={{fontSize:'13px',opacity:.65,marginTop:'4px'}}>Choisi automatiquement (le plus proche à sa gauche) : touchez un autre loup pour corriger.</div>
               </div>
             )}
-            {(()=>{const c=players.find(p=>p.role==='CHASSEUR'&&out.dead.includes(p.id));return c&&!hasVar('CHASSEUR',variants)&&(
+            {(()=>{const c=P(out.hunter);return c&&(
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">🏹 Le Chasseur meurt</div>
-                <div className="rctx">Au réveil, {c.name} désigne un joueur qui meurt avec lui (tuez-le ensuite sur la table)</div>
+                <div className="rctx">Au réveil, {c.name} désigne un joueur qui meurt avec lui : l'appli vous le demandera</div>
               </div>);})()}
             {out.ancHit&&(
               <div className="rc c" style={{width:'100%'}}>
@@ -2115,21 +2258,22 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">🦠 Infecté par l'Infect Père</div>
                 <div className="rctx" style={{fontWeight:'bold'}}>{wolfVP.name} <span style={{opacity:.55,fontSize:'14px'}}>({roleName(wolfVP.role,variants)})</span></div>
-                <div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'2px'}}>Rejoint les loups — ne meurt pas</div>
+                <div className="rctx" style={{color:'var(--blood)',fontSize:'14px',marginTop:'2px'}}>{out.dead.includes(wolfVP.id)?'Infecté, mais il meurt quand même cette nuit':'Rejoint les loups — ne meurt pas'}</div>
               </div>
             )}
             {na.gmgVictim&&(
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">👹 Grand Méchant Loup</div>
                 <div className="rctx" style={{fontWeight:'bold'}}>{P(na.gmgVictim)?.name}</div>
-                {out.puppet===na.gmgVictim&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>🪆 Sa marionnette meurt à sa place</div>}
+                {out.puppets.includes(na.gmgVictim)&&!(out.lbPuppet&&na.loupBlancTarget===na.gmgVictim)&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>🪆 Sa marionnette meurt à sa place</div>}
                 {out.gmgHealed&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>{out.trapTriggered&&out.trapAt===na.gmgVictim?'🪤 Sa maison était piégée — survit':na.alchLife===na.gmgVictim?'⚗️ Sauvé par la potion de vie':(na.healTargets||[]).includes(na.gmgVictim)?'💚 Sauvé par la Guérisseuse':'🛡️ Protégé par le Salvateur — survit'}</div>}
               </div>
             )}
-            {na.loupBlancTarget&&!out.trapTriggered&&(
+            {na.loupBlancTarget&&!(out.trapTriggered&&out.trapAt===na.loupBlancTarget&&!out.dead.includes(na.loupBlancTarget))&&(
               <div className="rc d" style={{width:'100%'}}>
                 <div className="rct">{roleEmoji('LOUP_BLANC',variants)} {roleName('LOUP_BLANC',variants)}</div>
                 <div className="rctx" style={{fontWeight:'bold'}}>{P(na.loupBlancTarget)?.name}</div>
+                {out.lbPuppet&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>🪆 Sa marionnette meurt à sa place — il ne pourra plus parler</div>}
                 {out.lbSaved&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>🛡️ Protégé par le Salvateur — survit</div>}
                 {out.ancHit===na.loupBlancTarget&&<div className="rctx" style={{color:'var(--green)',fontSize:'14px'}}>👴 L'Ancien survit (il perd une vie)</div>}
               </div>
@@ -2192,8 +2336,9 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
             )}
             {(na.healTargets||[]).filter(Boolean).length>0&&(
               <div className="rc c" style={{width:'100%'}}>
-                <div className="rct">💚 Guérisseuse</div>
-                <div className="rctx">{(na.healTargets||[]).filter(Boolean).map(id=>P(id)?.name).join(' et ')} — sauvé{(na.healTargets||[]).filter(Boolean).length>1?'s':''}</div>
+                <div className="rct">💚 Guérisseuse — potion de vie</div>
+                <div className="rctx">{(na.healTargets||[]).filter(Boolean).map(id=>P(id)?.name).join(' et ')}</div>
+                {(na.healTargets||[]).filter(id=>lifeUseless(players,na,id)).map(id=><div key={id} className="rctx" style={{color:'var(--amber)',fontSize:'14px'}}>Potion gâchée sur {P(id)?.name} : {lifeUseless(players,na,id)}</div>)}
               </div>
             )}
             {(na.alchLife||na.alchDeath||na.alchSleep||na.alchTruth)&&(
@@ -2261,11 +2406,11 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
             )}
           </div>
           );
-        })()}
+        })(cleanNA(players,na))}
 
         {/* SLIDES NORMAUX */}
         {!isRecap&&(
-          <div className={`nscard ${tc}`}>
+          <div className={`nscard ${tc}${isFirstNight&&NEED_ACTOR.includes(role)&&!cur.length?' noactor':''}`}>
             <div className="nshero">
             <span className="nse">{role==='LOUP'?'🐺':role==='LOVER'?'💘':role==='CHARMED'?'🎵':role==='LEURRE_INFECT'?'🦠':role==='COLOSSE_RIPOSTE'?'💪':role==='POUPEE'?'🧸':roleEmoji(role,variants)||'❓'}</span>
             <h2 className="nsn">{getVar(role,variants)?.rename||slide.name}</h2>
@@ -2281,17 +2426,18 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
               const mi=players.find(p=>p.alive&&p.pickFrom&&p.role===role);
               const orig=mi&&players.find(p=>p.alive&&p.role===role&&p.id!==mi.id);
               if(!mi||!orig) return null;
-              return <div className="nscfm a" style={{width:'100%',marginBottom:'6px'}}>🪞 {mi.name} (Miroir) joue aussi ce rôle et se réveille avec {orig.name}. L'app n'enregistre qu'une action : si le Miroir en fait une autre, appliquez-la à la main sur la table.</div>;
+              return <div className="nscfm a" style={{width:'100%',marginBottom:'6px'}}>🪞 {mi.name} (Miroir) joue aussi ce rôle et se réveille avec {orig.name}. Notez ici l'action de {orig.name} ; appliquez celle du Miroir à la main sur la table. Leurs pouvoirs sont comptés séparément.</div>;
             })()}
 
             {/* BLOC BLOQUÉ : joueur infecté / transformé manuellement */}
             {(()=>{
-              const assignedPlayer=role==='LOUP'||role==='LOVER'||role==='CHARMED'?null:players.find(p=>p.role===role&&p.alive);
-              if(assignedPlayer&&!assignedPlayer.isInfected&&isPowerless(assignedPlayer,na)) return(
+              const assignedPlayer=assignedForRole;
+              if(noctFree) return FIRST_CHOICE.includes(role)?<div className="nscfm a" style={{width:'100%'}}>🌙 Le Noctambule dort chez lui, mais il garde son choix de la 1re nuit</div>:null;
+              if(blockedNow) return(
                 <div className="nsblock">
-                  <div style={{fontSize:'30px'}}>{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?'🌙':'👑'}</div>
+                  <div style={{fontSize:'30px'}}>{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?'🌙':assignedPlayer.powerlessBy==='ancien'?'👴':'👑'}</div>
                   <div className="nsblock-t">POUVOIR SUPPRIMÉ{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?' CETTE NUIT':''}</div>
-                  <div className="nsblock-s">{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?`Le Noctambule dort chez ${assignedPlayer.name} : pas de pouvoir cette nuit.`:`La Puissante Mère des Loups a retiré son pouvoir à ${assignedPlayer.name}.`} Appelez-le quand même pour ne rien trahir, puis rendormez-le.</div>
+                  <div className="nsblock-s">{na.noctTarget===assignedPlayer.id&&!assignedPlayer.powerless?`Le Noctambule dort chez ${assignedPlayer.name} : pas de pouvoir cette nuit.`:assignedPlayer.powerlessBy==='ancien'?`L'Ancien a été éliminé par le village : ${assignedPlayer.name} a perdu son pouvoir.`:`La Puissante Mère des Loups a retiré son pouvoir à ${assignedPlayer.name}.`} Appelez-le quand même pour ne rien trahir, puis rendormez-le.</div>
                   {isFirstNight&&<div style={{width:'100%',display:'flex',flexDirection:'column',gap:'6px',marginTop:'10px'}}>
                     <div className="nslbl">Mauvais joueur ? Touchez « Changer »</div>
                     {rolePicker(role)}
@@ -2357,7 +2503,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     value={cur[0].angelTarget||''}
                     onChange={e=>{const id=parseInt(e.target.value);setPlayers(prev=>prev.map(p=>p.id===cur[0].id?{...p,angelTarget:id||null}:p));}}>
                     <option value="">— Choisir secrètement —</option>
-                    {players.filter(p=>p.alive&&p.id!==cur[0]?.id).map(p=><option key={p.id} value={p.id}>{p.name}{p.role?` (${ROLES[p.role]?.name})`:''}</option>)}
+                    {players.filter(p=>p.alive&&p.id!==cur[0]?.id).map(p=><option key={p.id} value={p.id}>{p.name}{p.role?` (${roleName(p.role,variants)})`:''}</option>)}
                   </ChipSelect>
                   {cur[0].angelTarget&&<div className="nscfm r">🎯 Cible : {players.find(p=>p.id===cur[0].angelTarget)?.name} (secret !)</div>}
                 </>}
@@ -2372,7 +2518,8 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {rolePicker('COMEDIEN')}
                 </>}
                 {!isFirstNight&&cur[0]&&<div className="nscfm g">🎭 {cur[0].name}</div>}
-                {cur.length>0&&<>
+                {cur.length>0&&(cur[0].comedienCards||[]).length>=3&&<div className="nsoff">Ses 3 cartes sont jouées ({cur[0].comedienCards.join(', ')}) : plus de pouvoir. Appelez-le quand même, puis rendormez-le.</div>}
+                {cur.length>0&&(cur[0].comedienCards||[]).length<3&&<>
                   <div className="nsdiv"/>
                   <p style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',textAlign:'center',lineHeight:1.4}}>
                     Le Comédien choisit une des 3 cartes posées au centre et utilise son pouvoir jusqu'à la nuit suivante.
@@ -2502,14 +2649,14 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                           return(
                             <div key={rk} onClick={()=>{setVoleurChosenRole(rk);setPlayers(prev=>prev.map(p=>p.id===voleurP.id?{...p,role:rk,team:roleTeam(rk,variants)||r.team,wasVoleur:true}:p));}}
                               style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'3px',padding:'8px 4px',borderRadius:'16px',border:`2px solid ${chosen?borderC:'rgba(var(--ink-rgb),.20)'}`,background:chosen?'rgba(var(--ink-rgb),.11)':'rgba(var(--ink-rgb),.04)',cursor:'pointer',transition:'all .15s'}}>
-                              <span style={{fontSize:'22px'}}>{r.emoji}</span>
-                              <span style={{fontFamily:"inherit",fontSize:'13px',color:chosen?'var(--ink)':'rgba(var(--ink-rgb),.69)',textAlign:'center',lineHeight:1.2}}>{r.name}</span>
+                              <span style={{fontSize:'22px'}}>{roleEmoji(rk,variants)}</span>
+                              <span style={{fontFamily:"inherit",fontSize:'13px',color:chosen?'var(--ink)':'rgba(var(--ink-rgb),.69)',textAlign:'center',lineHeight:1.2}}>{roleName(rk,variants)}</span>
                             </div>
                           );
                         })}
                       </div>
                       {voleurChosenRole&&ROLES[voleurChosenRole]&&(
-                        <div className="nscfm g">✓ {voleurP.name} devient {ROLES[voleurChosenRole]?.emoji} {ROLES[voleurChosenRole]?.name}</div>
+                        <div className="nscfm g">✓ {voleurP.name} devient {roleEmoji(voleurChosenRole,variants)} {roleName(voleurChosenRole,variants)}</div>
                       )}
                     </>
                   );
@@ -2539,7 +2686,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                       }}>
                       <option value="">— Choisir un modèle —</option>
                       {players.filter(p=>p.alive&&p.role!=='ENFANT_SAUVAGE').map(p=>(
-                        <option key={p.id} value={p.id}>{p.name}{p.role?` (${ROLES[p.role]?.name})`:''}</option>
+                        <option key={p.id} value={p.id}>{p.name}{p.role?` (${roleName(p.role,variants)})`:''}</option>
                       ))}
                     </ChipSelect>
                     {players.find(p=>p.role==='ENFANT_SAUVAGE'&&p.alive)?.model&&(
@@ -2552,7 +2699,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
 
             {/* SINGE SAVANT */}
             {role==='SINGE_SAVANT'&&(()=>{
-              const singe=players.find(p=>p.role==='SINGE_SAVANT'&&p.alive);
+              const singe=actor(players,'SINGE_SAVANT');
               const tg=na.singeTargets||[];
               const found=tg.some(t=>t.wolf===true);
               const pending=tg.some(t=>t.wolf===null);
@@ -2606,7 +2753,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
 
             {/* PUISSANTE MÈRE DES LOUPS */}
             {role==='PUISSANTE_MERE'&&(()=>{
-              const mere=players.find(p=>p.role==='PUISSANTE_MERE'&&p.alive);
+              const mere=actor(players,'PUISSANTE_MERE');
               const tgt=players.find(p=>p.id===na.mereTarget);
               const eff=hasVillagePower(tgt);
               return(
@@ -2621,7 +2768,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <div className="nslbl">Quel joueur désigne-t-elle ?</div>
                     <ChipSelect className="nssel" value={na.mereTarget||''} onChange={e=>setNA({mereTarget:parseInt(e.target.value)||null})}>
                       <option value="">— Ne désigne personne —</option>
-                      {players.filter(p=>p.alive&&p.id!==mere.id).map(p=><option key={p.id} value={p.id}>{p.name}{p.role?` (${ROLES[p.role]?.name})`:''}</option>)}
+                      {players.filter(p=>p.alive&&p.id!==mere.id).map(p=><option key={p.id} value={p.id}>{p.name}{p.role?` (${roleName(p.role,variants)})`:''}</option>)}
                     </ChipSelect>
                     {tgt&&(eff
                       ?<div className="nscfm r">⛔ {tgt.name} perd son pouvoir — réveillez-le discrètement pour le lui signaler</div>
@@ -2666,11 +2813,11 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <div className="nsdiv"/>
                   </>
                 )}
-                {!isFirstNight&&players.find(p=>p.role==='INFECT_PERE'&&p.alive)&&(
-                  <div className="nscfm g" style={{marginBottom:'4px'}}>🦠 {players.find(p=>p.role==='INFECT_PERE'&&p.alive).name}</div>
+                {!isFirstNight&&actor(players,'INFECT_PERE')&&(
+                  <div className="nscfm g" style={{marginBottom:'4px'}}>🦠 {actor(players,'INFECT_PERE').name}</div>
                 )}
                 {(()=>{
-                  const infectP=players.find(p=>p.role==='INFECT_PERE'&&p.alive);
+                  const infectP=actor(players,'INFECT_PERE');
                   if(infectP?.infectUsed) return(
                     <div style={{padding:'10px',borderRadius:'16px',background:'rgba(var(--ink-rgb),.08)',border:'1px dashed rgba(var(--ink-rgb),.28)',textAlign:'center',fontFamily:"inherit",fontSize:'13px',color:'rgba(var(--ink-rgb),.47)',letterSpacing:'.08em'}}>
                       🦠 Pouvoir déjà utilisé cette partie
@@ -2722,8 +2869,8 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <div className="nsdiv"/>
                   </>
                 )}
-                {!isFirstNight&&players.find(p=>p.role==='GRAND_MECHANT_LOUP'&&p.alive)&&(
-                  <div className="nscfm g" style={{marginBottom:'4px'}}>👹 {players.find(p=>p.role==='GRAND_MECHANT_LOUP'&&p.alive).name}</div>
+                {!isFirstNight&&actor(players,'GRAND_MECHANT_LOUP')&&(
+                  <div className="nscfm g" style={{marginBottom:'4px'}}>👹 {actor(players,'GRAND_MECHANT_LOUP').name}</div>
                 )}
                 {(()=>{
                   if(wolvesHurt) return <div className="nsoff">🦔 Blessé par le Porc-Épic : pas de 2ème victime cette nuit.</div>;
@@ -2742,7 +2889,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                         onChange={e=>setNA({gmgVictim:parseInt(e.target.value)||null})}>
                         <option value="">— Ne pas utiliser —</option>
                         {players.filter(p=>p.alive&&!isWolf(p)&&p.id!==na.wolfVictim).map(p=>(
-                          <option key={p.id} value={p.id}>{p.name} ({ROLES[p.role]?.name||'?'})</option>
+                          <option key={p.id} value={p.id}>{p.name} ({roleName(p.role,variants)||'?'})</option>
                         ))}
                       </ChipSelect>
                       {na.gmgVictim&&<div className="nscfm r">👹 {players.find(p=>p.id===na.gmgVictim)?.name} sera aussi tué</div>}
@@ -2769,10 +2916,10 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     <div className="nslbl">Tuer un joueur (optionnel)</div>
                     <ChipSelect className="nssel" value={na.loupBlancTarget||''} onChange={e=>setNA({loupBlancTarget:parseInt(e.target.value)||null})}>
                       <option value="">— Ne pas tuer —</option>
-                      {players.filter(p=>p.alive&&p.role!=='LOUP_BLANC').map(p=><option key={p.id} value={p.id}>{p.name} ({ROLES[p.role]?.name||'?'})</option>)}
+                      {players.filter(p=>p.alive&&p.role!=='LOUP_BLANC').map(p=><option key={p.id} value={p.id}>{p.name} ({roleName(p.role,variants)||'?'})</option>)}
                     </ChipSelect>
                     {na.loupBlancTarget&&<div className="nscfm r">🗡️ {players.find(p=>p.id===na.loupBlancTarget)?.name}</div>}
-                    {hasVar('LOUP_BLANC',variants)&&(()=>{const a=players.find(p=>p.role==='LOUP_BLANC'&&p.alive);return a&&<div style={{fontSize:'13px',color:'var(--muted)'}}>🌅 {a.name} : {a.aurLifeUsed?'plus qu\'une vie':'deux vies contre les Loups'}</div>;})()}
+                    {hasVar('LOUP_BLANC',variants)&&(()=>{const a=actor(players,'LOUP_BLANC');return a&&<div style={{fontSize:'13px',color:'var(--muted)'}}>🌅 {a.name} : {a.aurLifeUsed?'plus qu\'une vie':'deux vies contre les Loups'}</div>;})()}
                     {trapOn(na.loupBlancTarget)&&na.wolfVictim!==na.loupBlancTarget&&na.gmgVictim!==na.loupBlancTarget&&<div className="nscfm a">🪤 Maison piégée ! Le {roleName('LOUP_BLANC',variants)} tombera dans le piège</div>}
                   </div>
                 )}
@@ -2802,6 +2949,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                     </div>);
                   })()}
                 </div>
+                {isFirstNight&&(()=>{const x=players.filter(p=>p.alive&&isWolf(p)&&!packRoles().includes(p.role));return x.length>0&&<div className="nscfm a">🐕 Se réveille aussi avec la meute : {x.map(p=>`${p.name} (${roleName(p.role,variants)})`).join(', ')}</div>;})()}
                 <div className="nsdiv"/>
                 <div>
                   <div className="nslbl">🩸 Qui les loups dévorent ?</div>
@@ -2917,7 +3065,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
             {/* EMPOISONNEUSE / GUÉRISSEUSE */}
             {/* ALCHIMISTE */}
             {role==='SORCIERE'&&sv==='ALCHIMISTE'&&(()=>{
-              const sorc=players.find(p=>p.role==='SORCIERE');
+              const sorc=actor(players,'SORCIERE');
               const past=sorc?.alchUsed||[];
               const tonight=ALCH_POTIONS.filter(x=>na[x.f]);
               const left=Math.max(0,2-past.length-tonight.length);
@@ -2970,7 +3118,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
             })()}
 
             {role==='SORCIERE'&&sv&&sv!=='ALCHIMISTE'&&(()=>{
-              const sorc=players.find(p=>p.role==='SORCIERE');
+              const sorc=actor(players,'SORCIERE');
               const left=Math.max(0,2-(sorc?.potionsUsed||0));
               const victims=[...new Set([na.wolfVictim,na.gmgVictim].filter(Boolean))];
               const heals=na.healTargets||[], pois=na.poisonTargets||[];
@@ -3033,13 +3181,13 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {rolePicker('SORCIERE')}
                   <div className="nsdiv"/>
                 </>}
-                {!isFirstNight&&players.find(p=>p.role==='SORCIERE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🧪 {players.find(p=>p.role==='SORCIERE').name}</div>}
+                {!isFirstNight&&actor(players,'SORCIERE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🧪 {actor(players,'SORCIERE').name}</div>}
                 <div className="vtbox">
                   <div className="vtlbl">Victime des loups cette nuit</div>
                   <div className="vtnm">{na.wolfVictim?players.find(p=>p.id===na.wolfVictim)?.name:<span style={{opacity:.38,fontFamily:"inherit",fontStyle:'normal',fontSize:'15px'}}>Aucune victime</span>}</div>
                 </div>
                 {(()=>{
-                  const sorc=players.find(p=>p.role==='SORCIERE');
+                  const sorc=actor(players,'SORCIERE');
                   const alreadyUsed=sorc?.potionLifeUsed;
                   if(alreadyUsed) return <div style={{padding:'8px 12px',borderRadius:'14px',background:'rgba(var(--ink-rgb),.11)',border:'1px dashed rgba(var(--ink-rgb),.28)',textAlign:'center',fontFamily:"inherit",fontSize:'13px',color:'rgba(var(--ink-rgb),.47)',letterSpacing:'.08em'}}>🧪 Potion de vie — déjà utilisée</div>;
                   if(!na.wolfVictim) return null;
@@ -3048,14 +3196,16 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                 <div>
                   <div className="nslbl">☠️ Potion de mort</div>
                   {(()=>{
-                    const sorc=players.find(p=>p.role==='SORCIERE');
+                    const sorc=actor(players,'SORCIERE');
                     if(sorc?.potionDeathUsed) return <div style={{padding:'8px 12px',borderRadius:'14px',background:'rgba(var(--ink-rgb),.11)',border:'1px dashed rgba(var(--ink-rgb),.28)',textAlign:'center',fontFamily:"inherit",fontSize:'13px',color:'rgba(var(--ink-rgb),.47)',letterSpacing:'.08em',marginTop:'6px'}}>☠️ Potion de mort — déjà utilisée</div>;
+                    if(editRole!=='MORT') return na.potionDeathTarget
+                      ?<div className="nspicked bad" style={{marginTop:'6px'}}><span>☠️ {players.find(p=>p.id===na.potionDeathTarget)?.name} meurt cette nuit</span><button type="button" onClick={()=>setEditRole('MORT')}>Changer</button></div>
+                      :<button type="button" className="ptog off" data-potion="MORT" style={{marginTop:'6px'}} onClick={()=>setEditRole('MORT')}>Utiliser la potion de mort</button>;
                     return <>
-                      <ChipSelect className="nssel" style={{marginTop:'6px'}} value={na.potionDeathTarget||''} onChange={e=>setNA({potionDeathTarget:parseInt(e.target.value)||null})}>
+                      <ChipSelect className="nssel" style={{marginTop:'6px'}} value={na.potionDeathTarget||''} onChange={e=>{const v=parseInt(e.target.value)||null;setNA({potionDeathTarget:v});setEditRole(null);}}>
                         <option value="">— Ne pas utiliser —</option>
                         {players.filter(p=>p.alive).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                       </ChipSelect>
-                      {na.potionDeathTarget&&<div className="nscfm r">☠️ {players.find(p=>p.id===na.potionDeathTarget)?.name}</div>}
                     </>;
                   })()}
                 </div>
@@ -3070,11 +3220,11 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {rolePicker('SALVATORE')}
                   <div className="nsdiv"/>
                 </>}
-                {!isFirstNight&&players.find(p=>p.role==='SALVATORE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>{avoc?'💼':'🛡️'} {players.find(p=>p.role==='SALVATORE').name}</div>}
+                {!isFirstNight&&actor(players,'SALVATORE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>{avoc?'💼':'🛡️'} {actor(players,'SALVATORE').name}</div>}
                 <div className="nslbl">{avoc?'Qui défend-il pour le vote de demain ?':'Qui protège-t-il cette nuit ?'}</div>
                 {lastSalvateurTarget&&(
                   <div style={{fontFamily:"inherit",fontSize:'14px',fontStyle:'normal',color:'rgba(var(--ink-rgb),.62)',marginBottom:'2px'}}>
-                    ⛔ {players.find(p=>p.id===lastSalvateurTarget)?.name||'?'} ne peut pas être protégé ce tour
+                    ⛔ {players.find(p=>p.id===lastSalvateurTarget)?.name||'?'} ne peut pas être {avoc?'défendu':'protégé'} deux nuits de suite
                   </div>
                 )}
                 <ChipSelect className="nssel" value={na.salvateurTarget||''} onChange={e=>setNA({salvateurTarget:parseInt(e.target.value)||null})}>
@@ -3092,7 +3242,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
 
             {/* TRAPPEUR */}
             {role==='TRAPPEUR'&&(()=>{
-              const tp=players.find(p=>p.role==='TRAPPEUR');
+              const tp=actor(players,'TRAPPEUR');
               const off=tp&&isPowerless(tp,na);
               return(
               <div style={{width:'100%',display:'flex',flexDirection:'column',gap:'8px'}}>
@@ -3123,7 +3273,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {rolePicker('CORBEAU')}
                   <div className="nsdiv"/>
                 </>}
-                {!isFirstNight&&players.find(p=>p.role==='CORBEAU')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🦅 {players.find(p=>p.role==='CORBEAU').name}</div>}
+                {!isFirstNight&&actor(players,'CORBEAU')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🦅 {actor(players,'CORBEAU').name}</div>}
                 <div className="nslbl">{hasVar('CORBEAU',variants)?'Qui ne pourra pas voter demain ?':'Curseur +2 votes sur qui ?'}</div>
                 <ChipSelect className="nssel" value={na.corbeauTarget||''} onChange={e=>setNA({corbeauTarget:parseInt(e.target.value)||null})}>
                   <option value="">— Choisir un joueur —</option>
@@ -3141,7 +3291,7 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
                   {rolePicker('VOYANTE')}
                   <div className="nsdiv"/>
                 </>}
-                {!isFirstNight&&players.find(p=>p.role==='VOYANTE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🔮 {players.find(p=>p.role==='VOYANTE').name}</div>}
+                {!isFirstNight&&actor(players,'VOYANTE')&&<div className="nscfm g" style={{marginBottom:'4px'}}>🔮 {actor(players,'VOYANTE').name}</div>}
                 <div className="nslbl">Qui espionne-t-elle ?</div>
                 <ChipSelect className="nssel" value={na.voyanteTarget||''} onChange={e=>setNA({voyanteTarget:parseInt(e.target.value)||null})}>
                   <option value="">— Choisir un joueur —</option>
@@ -3269,12 +3419,12 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
               if(lv.length<2) return <div className="nsoff">Les deux amoureux doivent être désignés par Cupidon.</div>;
               return(
                 <div style={{width:'100%',display:'flex',flexDirection:'column',gap:'10px'}}>
-                  <div className={`ltimer${tLeft===0?' end':tLeft!==null?' run':''}`}>
+                  {isFirstNight&&<><div className={`ltimer${tLeft===0?' end':tLeft!==null?' run':''}`}>
                     <div className="ltimer-n">{tLeft===null?'30':tLeft===0?'⏰':tLeft}</div>
                     <div className="ltimer-l">{tLeft===null?'secondes de gestes, sans bruit':tLeft===0?'Temps écoulé — rendormez-vous':'secondes restantes'}</div>
                     <button className="ltimer-b" onClick={()=>setTLeft(tLeft!==null&&tLeft>0?null:30)}>{tLeft!==null&&tLeft>0?'■ Stop':tLeft===0?'↺ Relancer':'▶ Lancer'}</button>
                   </div>
-                  <div className="nsdiv"/>
+                  <div className="nsdiv"/></>}
                   <div className="nslbl">Divorce&nbsp;? (l'un fait une croix avec ses mains)</div>
                   <div className="nschoice">
                     <button className={`nsopt${!na.divorce?' on g':''}`} onClick={()=>setNA({divorce:false,divorceLoser:null})}>💘 Pas de divorce</button>
@@ -3319,8 +3469,8 @@ function NightSlide({slides,idx,setIdx,players,setPlayers,na,setNA,onClose,onFin
 
       </div>{/* fin nsbody */}
       <div className="nsnav">
-        <button className="nsbtn pv" disabled={idx===0} onClick={()=>setIdx(i=>i-1)}>← Préc.</button>
-        {!isRecap?<button className="nsbtn nx" onClick={()=>setIdx(i=>i+1)}>Suivant →</button>:<button className="nsbtn fn" onClick={onFinish}>✓ Appliquer & Terminer</button>}
+        <button className="nsbtn pv" disabled={idx===0} onClick={()=>setIdx(idx-1)}>← Préc.</button>
+        {!isRecap?<button className="nsbtn nx" onClick={()=>setIdx(idx+1)}>Suivant →</button>:<button className="nsbtn fn" onClick={onFinish}>✓ Appliquer & Terminer</button>}
       </div>
     </div>
   );

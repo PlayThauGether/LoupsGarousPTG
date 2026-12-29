@@ -9,7 +9,7 @@ if os.path.isdir(OUT): shutil.rmtree(OUT)
 os.makedirs(OUT+'/vendor'); os.makedirs(OUT+'/fonts')
 # 1. app.js compilé
 subprocess.run(['node',os.path.join(ROOT,'tools','compile.js'),SRC+'/app.jsx',OUT+'/app.js'],check=True,cwd=os.path.join(ROOT,'tools'))
-shutil.copy(SRC+'/theme.js',OUT); shutil.copy(SRC+'/pwa.js',OUT)
+shutil.copy(SRC+'/theme.js',OUT); shutil.copy(SRC+'/pwa.js',OUT); shutil.copy(SRC+'/splash.js',OUT)
 # 2. React hébergé avec le site
 shutil.copy(NM+'/react/umd/react.production.min.js',OUT+'/vendor/')
 shutil.copy(NM+'/react-dom/umd/react-dom.production.min.js',OUT+'/vendor/')
